@@ -1,0 +1,78 @@
+{
+  "ext_name": {
+    "message": "WhatsApp Voice Sender",
+    "description": "Nombre de la extensión"
+  },
+  "ext_description": {
+    "message": "Envía archivos de audio como notas de voz en WhatsApp Web",
+    "description": "Descripción de la extensión"
+  },
+  "err_no_chat": {
+    "message": "No hay chat abierto o no se encuentra el botón de micrófono.",
+    "description": "Error cuando no hay chat abierto o falta el botón del micrófono"
+  },
+  "err_mic_not_found": {
+    "message": "Botón de micrófono no encontrado.",
+    "description": "Error cuando el botón del micrófono desaparece antes de hacer click"
+  },
+  "err_send_not_found": {
+    "message": "No se encontró el botón de enviar. Revisa la consola (F12).",
+    "description": "Error cuando el botón de enviar nunca aparece"
+  },
+  "err_timeout": {
+    "message": "Timeout: la operación tardó demasiado.",
+    "description": "Error de timeout de seguridad"
+  },
+  "err_send_generic": {
+    "message": "Error al enviar",
+    "description": "Error genérico de envío en el alert"
+  },
+  "btn_select_audio": {
+    "message": "Seleccionar audio",
+    "description": "Etiqueta del botón para elegir audio dentro del panel"
+  },
+  "btn_title": {
+    "message": "Voice Sender",
+    "description": "Tooltip del botón principal"
+  },
+  "popup_created_by": {
+    "message": "Creado por",
+    "description": "Texto de créditos en el popup"
+  },
+  "popup_github": {
+    "message": "Ver en GitHub",
+    "description": "Texto del enlace a GitHub en el popup"
+  },
+  "chk_listen_audio": {
+    "message": "Escuchar audio",
+    "description": "Etiqueta del checkbox para escuchar el audio mientras se graba"
+  },
+  "trim_title": {
+    "message": "Recortar audio",
+    "description": "Título del diálogo de recorte de audio"
+  },
+  "trim_start": {
+    "message": "Inicio",
+    "description": "Etiqueta de tiempo de inicio en el diálogo de recorte"
+  },
+  "trim_end": {
+    "message": "Fin",
+    "description": "Etiqueta de tiempo de fin en el diálogo de recorte"
+  },
+  "trim_cancel": {
+    "message": "Cancelar",
+    "description": "Botón cancelar en el diálogo de recorte"
+  },
+  "trim_send": {
+    "message": "Enviar",
+    "description": "Botón enviar en el diálogo de recorte"
+  },
+  "trim_sel": {
+    "message": "Selección",
+    "description": "Etiqueta para la duración seleccionada en el diálogo de recorte"
+  },
+  "trim_tot": {
+    "message": "Total",
+    "description": "Etiqueta para la duración total en el diálogo de recorte"
+  }
+}

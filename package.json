@@ -1,0 +1,12 @@
+{
+  "name": "whatsapp-voice-sender",
+  "version": "1.1.1",
+  "description": "Chrome extension to send voice notes on WhatsApp Web",
+  "private": true,
+  "scripts": {
+    "build": "node build.js"
+  },
+  "devDependencies": {
+    "archiver": "^7.0.1"
+  }
+}

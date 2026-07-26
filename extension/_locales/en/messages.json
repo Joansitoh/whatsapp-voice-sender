@@ -1,0 +1,78 @@
+{
+  "ext_name": {
+    "message": "WhatsApp Voice Sender",
+    "description": "Extension name"
+  },
+  "ext_description": {
+    "message": "Send audio files as voice notes in WhatsApp Web",
+    "description": "Extension description"
+  },
+  "err_no_chat": {
+    "message": "No active chat or microphone button not found.",
+    "description": "Error when no chat is open or mic button is missing"
+  },
+  "err_mic_not_found": {
+    "message": "Microphone button not found.",
+    "description": "Error when the mic button disappears before clicking"
+  },
+  "err_send_not_found": {
+    "message": "Send button not found. Check the console (F12).",
+    "description": "Error when the send button never appears"
+  },
+  "err_timeout": {
+    "message": "Timeout: the operation took too long.",
+    "description": "Safety timeout error"
+  },
+  "err_send_generic": {
+    "message": "Error sending",
+    "description": "Generic send error fallback in alert"
+  },
+  "btn_select_audio": {
+    "message": "Select audio",
+    "description": "Label for the pick-audio button inside the panel"
+  },
+  "btn_title": {
+    "message": "Voice Sender",
+    "description": "Tooltip for the main FAB button"
+  },
+  "popup_created_by": {
+    "message": "Created by",
+    "description": "Credits label in the popup"
+  },
+  "popup_github": {
+    "message": "View on GitHub",
+    "description": "GitHub link text in the popup"
+  },
+  "chk_listen_audio": {
+    "message": "Listen audio",
+    "description": "Checkbox label to hear the audio while recording"
+  },
+  "trim_title": {
+    "message": "Trim audio",
+    "description": "Title of the audio trim dialog"
+  },
+  "trim_start": {
+    "message": "Start",
+    "description": "Start time label in the trim dialog"
+  },
+  "trim_end": {
+    "message": "End",
+    "description": "End time label in the trim dialog"
+  },
+  "trim_cancel": {
+    "message": "Cancel",
+    "description": "Cancel button in the trim dialog"
+  },
+  "trim_send": {
+    "message": "Send",
+    "description": "Send button in the trim dialog"
+  },
+  "trim_sel": {
+    "message": "Selection",
+    "description": "Label for selected duration in the trim dialog"
+  },
+  "trim_tot": {
+    "message": "Total",
+    "description": "Label for total duration in the trim dialog"
+  }
+}
