@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 280" width="440" height="280">
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap');
+      text { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+      .title { font-weight: 800; letter-spacing: -0.02em; }
+      .glow-green { filter: drop-shadow(0 0 14px rgba(0, 168, 132, 0.45)); }
+      .card-shadow { filter: drop-shadow(0 10px 25px rgba(0, 0, 0, 0.6)); }
+    </style>
+
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#090d12"/>
+      <stop offset="50%" stop-color="#0e141c"/>
+      <stop offset="100%" stop-color="#080c10"/>
+    </linearGradient>
+
+    <radialGradient id="emeraldRadial" cx="50%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#00a884" stop-opacity="0.22"/>
+      <stop offset="60%" stop-color="#00a884" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="bubbleBorder" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00a884"/>
+      <stop offset="100%" stop-color="#005c4b"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Fondo base -->
+  <rect width="440" height="280" fill="url(#bg)"/>
+  <rect width="440" height="280" fill="url(#emeraldRadial)"/>
+
+  <!-- Ondas sutiles de fondo -->
+  <path d="M-20,190 C80,150 180,220 280,180 C360,150 420,210 460,190" fill="none" stroke="#00a884" stroke-opacity="0.18" stroke-width="1.5"/>
+  <path d="M-20,210 C90,170 200,240 300,200 C370,170 420,230 460,210" fill="none" stroke="#ffffff" stroke-opacity="0.04" stroke-width="1"/>
+
+  <!-- CONTENIDO SUPERIOR CENTRADO -->
+  <!-- Icono de la extensión centrado en x=220 -->
+  <g transform="translate(196, 24)" class="glow-green">
+    <rect width="48" height="48" rx="13" fill="#00a884"/>
+    <g transform="translate(15, 11)" fill="#ffffff">
+      <rect x="5" y="2" width="8" height="14" rx="4"/>
+      <path d="M1 11 C1 16 5 19 9 19 C13 19 17 16 17 11" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <line x1="9" y1="20" x2="9" y2="24" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+      <line x1="4" y1="24" x2="14" y2="24" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- Título principal -->
+  <text x="220" y="100" class="title" font-size="20" font-weight="800" fill="#ffffff" text-anchor="middle">
+    WhatsApp Voice Sender
+  </text>
+
+  <!-- Subtítulo -->
+  <text x="220" y="121" font-size="12" font-weight="500" fill="#94a3b8" text-anchor="middle">
+    Envía audios como notas de voz reales con micro
+  </text>
+
+  <!-- BURBUJA DE NOTA DE VOZ CENTRADA (Ancho 380px, x=30) -->
+  <g transform="translate(30, 140)" class="card-shadow">
+    <rect width="380" height="68" rx="14" fill="#005c4b" stroke="url(#bubbleBorder)" stroke-width="1.2"/>
+
+    <!-- Avatar del usuario con micro verde -->
+    <g transform="translate(14, 16)">
+      <circle cx="18" cy="18" r="17" fill="#128c7e"/>
+      <circle cx="18" cy="13" r="5" fill="#d1fae5"/>
+      <path d="M10 27 C10 22 13 20 18 20 C23 20 26 22 26 27 Z" fill="#d1fae5"/>
+      <!-- Mic badge -->
+      <circle cx="28" cy="28" r="7" fill="#00a884" stroke="#005c4b" stroke-width="1.8"/>
+      <g transform="translate(25, 24)" fill="#ffffff">
+        <rect x="2" y="1" width="2" height="4" rx="1"/>
+        <path d="M1 3 C1 4.5 2 5.5 3 5.5 C4 5.5 5 4.5 5 3" stroke="#ffffff" stroke-width="0.8" fill="none"/>
+      </g>
+    </g>
+
+    <!-- Botón Play -->
+    <g transform="translate(58, 22)">
+      <circle cx="12" cy="12" r="13" fill="#ffffff" fill-opacity="0.15"/>
+      <polygon points="9,6 18,12 9,18" fill="#ffffff"/>
+    </g>
+
+    <!-- ONDAS DE VOZ COMPLETAS HASTA EL FINAL DE LA BURBUJA -->
+    <g transform="translate(94, 20)">
+      <!-- Barras reproducidas (Blanco brillante) -->
+      <rect x="0" y="9" width="2.5" height="10" rx="1.25" fill="#ffffff"/>
+      <rect x="5" y="5" width="2.5" height="18" rx="1.25" fill="#ffffff"/>
+      <rect x="10" y="1" width="2.5" height="26" rx="1.25" fill="#ffffff"/>
+      <rect x="15" y="6" width="2.5" height="16" rx="1.25" fill="#ffffff"/>
+      <rect x="20" y="10" width="2.5" height="8" rx="1.25" fill="#ffffff"/>
+      <rect x="25" y="3" width="2.5" height="22" rx="1.25" fill="#ffffff"/>
+      <rect x="30" y="1" width="2.5" height="26" rx="1.25" fill="#ffffff"/>
+      <rect x="35" y="7" width="2.5" height="14" rx="1.25" fill="#ffffff"/>
+      <rect x="40" y="3" width="2.5" height="22" rx="1.25" fill="#ffffff"/>
+      <rect x="45" y="8" width="2.5" height="12" rx="1.25" fill="#ffffff"/>
+      <rect x="50" y="4" width="2.5" height="20" rx="1.25" fill="#ffffff"/>
+      <rect x="55" y="1" width="2.5" height="26" rx="1.25" fill="#ffffff"/>
+      <rect x="60" y="5" width="2.5" height="18" rx="1.25" fill="#ffffff"/>
+      <rect x="65" y="9" width="2.5" height="10" rx="1.25" fill="#ffffff"/>
+      <rect x="70" y="3" width="2.5" height="22" rx="1.25" fill="#ffffff"/>
+      <rect x="75" y="1" width="2.5" height="26" rx="1.25" fill="#ffffff"/>
+      <rect x="80" y="6" width="2.5" height="16" rx="1.25" fill="#ffffff"/>
+      <rect x="85" y="8" width="2.5" height="12" rx="1.25" fill="#ffffff"/>
+      <rect x="90" y="3" width="2.5" height="22" rx="1.25" fill="#ffffff"/>
+      <rect x="95" y="1" width="2.5" height="26" rx="1.25" fill="#ffffff"/>
+      <rect x="100" y="5" width="2.5" height="18" rx="1.25" fill="#ffffff"/>
+      <rect x="105" y="9" width="2.5" height="10" rx="1.25" fill="#ffffff"/>
+      <rect x="110" y="3" width="2.5" height="22" rx="1.25" fill="#ffffff"/>
+
+      <!-- Cabezal de reproducción -->
+      <circle cx="111.25" cy="14" r="4.5" fill="#ffffff" filter="drop-shadow(0 1px 2px rgba(0,0,0,0.5))"/>
+
+      <!-- Barras pendientes hasta el final (Translúcido) -->
+      <rect x="115" y="6" width="2.5" height="16" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="120" y="2" width="2.5" height="24" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="125" y="7" width="2.5" height="14" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="130" y="1" width="2.5" height="26" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="135" y="5" width="2.5" height="18" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="140" y="9" width="2.5" height="10" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="145" y="3" width="2.5" height="22" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="150" y="1" width="2.5" height="26" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="155" y="6" width="2.5" height="16" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="160" y="3" width="2.5" height="22" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="165" y="8" width="2.5" height="12" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="170" y="2" width="2.5" height="24" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="175" y="5" width="2.5" height="18" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="180" y="1" width="2.5" height="26" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="185" y="7" width="2.5" height="14" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="190" y="3" width="2.5" height="22" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="195" y="8" width="2.5" height="12" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="200" y="2" width="2.5" height="24" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="205" y="5" width="2.5" height="18" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="210" y="1" width="2.5" height="26" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="215" y="7" width="2.5" height="14" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="220" y="3" width="2.5" height="22" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="225" y="8" width="2.5" height="12" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="230" y="2" width="2.5" height="24" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="235" y="6" width="2.5" height="16" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="240" y="1" width="2.5" height="26" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="245" y="5" width="2.5" height="18" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="250" y="9" width="2.5" height="10" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="255" y="3" width="2.5" height="22" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="260" y="7" width="2.5" height="14" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+      <rect x="265" y="10" width="2.5" height="8" rx="1.25" fill="#ffffff" fill-opacity="0.4"/>
+
+      <!-- Tiempo abajo a la izquierda -->
+      <text x="0" y="39" font-size="10" font-weight="500" fill="#c1ece4">0:14 / 0:38</text>
+
+      <!-- Hora y doble check abajo a la derecha -->
+      <g transform="translate(222, 32)">
+        <text x="0" y="7" font-size="9.5" fill="#c1ece4">10:42</text>
+        <path d="M28 4 L31 7 L37 1 M32 4 L34 7 L40 1" fill="none" stroke="#53bdeb" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- FILA DE CARACTERÍSTICAS INFERIOR TOTALMENTE CENTRADA EN x=220 -->
+  <g id="bottom-features" transform="translate(0, 234)" font-size="10.5" font-weight="600" fill="#94a3b8">
+    <g transform="translate(52.8, 0)">
+      <circle cx="2.5" cy="7" r="2.5" fill="#00a884"/>
+      <text x="11" y="10">Ondas Reales</text>
+    </g>
+    <g transform="translate(153.0, 0)">
+      <circle cx="2.5" cy="7" r="2.5" fill="#25d366"/>
+      <text x="11" y="10">Recorte</text>
+    </g>
+    <g transform="translate(223.6, 0)">
+      <circle cx="2.5" cy="7" r="2.5" fill="#ff9500"/>
+      <text x="11" y="10">Boost 200%</text>
+    </g>
+    <g transform="translate(317.4, 0)">
+      <circle cx="2.5" cy="7" r="2.5" fill="#53bdeb"/>
+      <text x="11" y="10">100% Local</text>
+    </g>
+  </g>
+</svg>

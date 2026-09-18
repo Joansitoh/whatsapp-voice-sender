@@ -2,7 +2,7 @@
   'use strict';
 
   const {
-    LOG, t, sleep, blobToBase64, waitForElement,
+    LOG, t, sleep, blobToBase64, waitForElement, triggerClick,
     findMicButton, findCancelButton, findPauseStopButton,
     findRecordingSendButton, handleDebugButtons,
     findComposeInput, findToolbarParent, findToolbarSiblingBlock,
@@ -14,11 +14,20 @@
   window.wvs.volume = wvsVolume;
 
   const handleInjectPageScript = () => {
-    const s = Object.assign(document.createElement('script'), {
-      src: chrome.runtime.getURL('js/injector.js'),
-      onload: () => s.remove(),
-    });
-    (document.head ?? document.documentElement).appendChild(s);
+    try {
+      const s = Object.assign(document.createElement('script'), {
+        src: chrome.runtime.getURL('js/injector.js'),
+        onload: () => s.remove(),
+        onerror: () => {
+          // Expected in Manifest V3 when page CSP disallows external script tags;
+          // injector.js is already running via content_scripts world: MAIN.
+          s.remove();
+        },
+      });
+      (document.head ?? document.documentElement).appendChild(s);
+    } catch (e) {
+      LOG('Note on page script injection:', e.message);
+    }
   };
   handleInjectPageScript();
 
@@ -38,23 +47,43 @@
 
     return new Promise((resolve) => {
       let resolved = false;
+      let audioReady = false;
       let audioStarted = false;
       let manualObserver = null;
+      let recordingStartTime = 0;
       let timeoutId;
+      let prepTimeoutId;
 
       const done = (result) => {
         if (resolved) return;
         resolved = true;
         clearTimeout(timeoutId);
+        clearTimeout(prepTimeoutId);
         manualObserver?.disconnect();
         window.removeEventListener('message', onMessage);
+        // Delay cleanup slightly so WhatsApp finishes uploading/processing the audio
+        setTimeout(() => {
+          window.postMessage({ type: 'WVS_CLEANUP' }, '*');
+        }, 1200);
         resolve(result);
       };
+
+      prepTimeoutId = setTimeout(() => {
+        if (!audioReady && !resolved) {
+          LOG('Audio prepare timeout after 7s');
+          done({
+            success: false,
+            error: 'No se pudo inicializar el micrófono virtual. Por favor, recarga la pestaña de WhatsApp.'
+          });
+        }
+      }, 7000);
 
       const onMessage = ({ source, data }) => {
         if (source !== window || !data) return;
         ({
           WVS_AUDIO_READY: () => {
+            audioReady = true;
+            clearTimeout(prepTimeoutId);
             LOG('Audio ready, duration:', data.duration.toFixed(1), 's');
             onAudioReady();
           },
@@ -82,61 +111,99 @@
         const mic = findMicButton();
         if (!mic) return done({ success: false, error: t('err_mic_not_found') });
 
-        LOG('Clicking mic button...');
-        mic.click();
+        LOG('Triggering mic button with pointer/click events...');
+        triggerClick(mic);
 
-        await sleep(600);
+        // Wait for WhatsApp recording bar to become active
+        const cancelBtn = await waitForElement(findCancelButton, 4000);
+        if (cancelBtn) {
+          LOG('WhatsApp recording bar active! Giving 250ms buffer...');
+          await sleep(250);
+        } else {
+          LOG('Cancel button not found within 4s, proceeding to start playback anyway');
+        }
+
+        recordingStartTime = Date.now();
+        LOG('Requesting playback start into virtual stream');
+        window.postMessage({ type: 'WVS_START_PLAYBACK' }, '*');
+
         manualObserver = new MutationObserver(() => {
           if (resolved) { manualObserver.disconnect(); return; }
           if (!audioStarted) return;
           if (!findCancelButton()) {
             LOG('Recording stopped manually by user');
-            window.postMessage({ type: 'WVS_CANCEL' }, '*');
             done({ success: true });
           }
         });
         manualObserver.observe(document.body, { childList: true, subtree: true });
 
         await sleep(2400);
-        if (!audioStarted) LOG('getUserMedia/MediaRecorder not intercepted after 3s');
+        if (!audioStarted) {
+          LOG('getUserMedia/MediaRecorder not intercepted after 3s. Available buttons:');
+          handleDebugButtons();
+        }
       };
 
       const onAudioEnded = async () => {
         manualObserver?.disconnect();
 
-        await sleep(800);
+        // Ensure minimum recording duration for WhatsApp (at least ~1.8s total)
+        // WhatsApp ignores or drops voice notes recorded under ~1.5s
+        const elapsed = Date.now() - recordingStartTime;
+        if (recordingStartTime > 0 && elapsed < 1800) {
+          const waitExtra = 1800 - elapsed;
+          LOG(`Waiting ${waitExtra}ms to satisfy WhatsApp minimum recording duration...`);
+          await sleep(waitExtra);
+        }
 
-        const alreadyGone = !findCancelButton();
-        if (alreadyGone) {
-          LOG('Recording bar already gone — sent manually');
+        await sleep(400);
+
+        if (!findCancelButton()) {
+          LOG('Recording bar already gone — sent or stopped');
           return done({ success: true });
         }
 
+        // Attempt 1: Click the Send button inside the recording bar
         let sendBtn = findRecordingSendButton();
         if (sendBtn) {
-          LOG('Send button found directly — sending');
-          sendBtn.click();
+          LOG('Send button found in recording bar → clicking');
+          triggerClick(sendBtn);
+          await sleep(600);
+        }
+
+        // Did it send? Check if cancel button is gone
+        if (!findCancelButton()) {
+          LOG('Recording bar gone after direct send click!');
           return done({ success: true });
         }
 
-        LOG('Looking for stop/pause button...');
+        // Attempt 2: If recording bar is still open, click Stop / Pause button first
+        LOG('Recording bar still open. Looking for stop/pause button...');
         const stopBtn = findPauseStopButton();
         if (stopBtn) {
-          LOG('Stop button found — clicking');
-          stopBtn.click();
-          await sleep(1500);
+          LOG('Stop/pause button found → clicking');
+          triggerClick(stopBtn);
+          await sleep(800);
         } else {
           LOG('Stop button not found. Available buttons:');
           handleDebugButtons();
         }
 
-        sendBtn = await waitForElement(findRecordingSendButton, 5000);
+        // After pausing, click the send button
+        sendBtn = await waitForElement(findRecordingSendButton, 3000);
         if (sendBtn) {
-          LOG('Sending voice note...');
-          sendBtn.click();
+          LOG('Sending voice note after pause...');
+          triggerClick(sendBtn);
+          await sleep(600);
+        }
+
+        // Verify recording bar closed
+        const finished = await waitForElement(() => !findCancelButton() ? true : null, 4000);
+        if (finished) {
+          LOG('Voice note successfully sent!');
           done({ success: true });
         } else {
-          LOG('Send button not found');
+          LOG('Send button did not close recording bar');
           handleDebugButtons();
           done({ success: false, error: t('err_send_not_found') });
         }

@@ -1,8 +1,11 @@
 (function () {
   'use strict';
 
-  const LOG = (...args) => console.debug('[WVS]', ...args);
+  const LOG = (...args) => console.log('[WVS]', ...args);
   const t = (key) => chrome.i18n.getMessage(key);
+
+  const isExternalToWVS = (el) =>
+    el && !el.closest('#wvs-btn-wrap') && !el.closest('#wvs-trim-overlay');
 
   window.wvs = {
     LOG,
@@ -30,48 +33,172 @@
         check();
       }),
 
-    findCancelButton: () =>
-      document.querySelector('button[aria-label="Cancelar"], button[aria-label="Cancel"]'),
+    triggerClick: (el) => {
+      if (!el) return;
+      el.focus?.();
+      const rect = el.getBoundingClientRect?.() ?? { left: 0, top: 0, width: 24, height: 24 };
+      const clientX = rect.left + rect.width / 2;
+      const clientY = rect.top + rect.height / 2;
+      const eventOpts = {
+        bubbles: true,
+        cancelable: true,
+        view: window,
+        clientX,
+        clientY,
+        buttons: 1,
+        pointerId: 1,
+        pointerType: 'mouse',
+        isPrimary: true,
+      };
 
-    findMicButton: () =>
-      document.querySelector('[data-icon="mic-outlined"]')?.closest('button') ??
-      document.querySelector('button[aria-label="Mensaje de voz"]') ??
-      document.querySelector('button[aria-label="Voice message"]') ??
-      document.querySelector('[data-icon="ptt"]')?.closest('button'),
+      try { el.dispatchEvent(new PointerEvent('pointerdown', eventOpts)); } catch {}
+      try { el.dispatchEvent(new MouseEvent('mousedown', eventOpts)); } catch {}
+      try { el.dispatchEvent(new PointerEvent('pointerup', { ...eventOpts, buttons: 0 })); } catch {}
+      try { el.dispatchEvent(new MouseEvent('mouseup', { ...eventOpts, buttons: 0 })); } catch {}
+      try { el.click(); } catch {}
+    },
+
+    findCancelButton: () => {
+      const candidates = [
+        ...document.querySelectorAll('button[aria-label*="ancel" i], [role="button"][aria-label*="ancel" i]'),
+        ...document.querySelectorAll('button[aria-label*="eliminar" i], [role="button"][aria-label*="eliminar" i]'),
+        ...document.querySelectorAll('button[aria-label*="delete" i], [role="button"][aria-label*="delete" i]'),
+        ...[...document.querySelectorAll('[data-icon*="trash"], [data-icon*="delete"], [data-icon="x"]')].map(el => el.closest('button, [role="button"]')),
+      ];
+      return candidates.find(isExternalToWVS) ?? null;
+    },
+
+    findMicButton: () => {
+      // 1. Search inside footer or compose area first
+      const input = window.wvs.findComposeInput();
+      const scope = input?.closest('footer') ?? window.wvs.findToolbarParent(input) ?? document.body;
+
+      const selectors = [
+        '[data-icon="mic-outlined"]',
+        '[data-icon="ptt"]',
+        '[data-icon="mic"]',
+        '[data-icon*="mic"]',
+        '[data-icon*="ptt"]',
+      ];
+
+      for (const sel of selectors) {
+        for (const icon of scope.querySelectorAll(sel)) {
+          const btn = icon.closest('button, [role="button"]');
+          if (isExternalToWVS(btn)) return btn;
+        }
+      }
+
+      const ariaSelectors = [
+        'button[aria-label*="voz" i], [role="button"][aria-label*="voz" i]',
+        'button[aria-label*="voice" i], [role="button"][aria-label*="voice" i]',
+        'button[aria-label*="grabar" i], [role="button"][aria-label*="grabar" i]',
+        'button[aria-label*="record" i], [role="button"][aria-label*="record" i]',
+      ];
+
+      for (const sel of ariaSelectors) {
+        for (const btn of scope.querySelectorAll(sel)) {
+          if (isExternalToWVS(btn)) return btn;
+        }
+      }
+
+      // 2. Check svg titles inside footer
+      for (const title of scope.querySelectorAll('svg title')) {
+        const text = title.textContent?.toLowerCase() ?? '';
+        if (text.includes('mic') || text.includes('ptt')) {
+          const btn = title.closest('button, [role="button"]');
+          if (isExternalToWVS(btn)) return btn;
+        }
+      }
+
+      return null;
+    },
 
     findPauseStopButton: () => {
-      const svgTitles = new Set(['ic-pause', 'ptt-stop', 'recorder-stop', 'ic-stop']);
-      for (const el of document.querySelectorAll('svg title')) {
-        if (svgTitles.has(el.textContent)) return el.closest('button');
+      const cancelBtn = window.wvs.findCancelButton();
+      const bar = cancelBtn?.closest('footer') ??
+                  cancelBtn?.closest('div[tabindex]') ??
+                  cancelBtn?.parentElement?.parentElement?.parentElement ??
+                  document.querySelector('footer');
+
+      if (!bar) return null;
+
+      const byIcon = bar.querySelector(
+        '[data-icon*="pause"], [data-icon*="stop"], [data-icon="rec-stop"], [data-icon="ptt-pause"], [data-icon="ptt-stop"]'
+      );
+      if (byIcon) {
+        const btn = byIcon.closest('button, [role="button"]');
+        if (isExternalToWVS(btn)) return btn;
       }
-      return document.querySelector('[data-icon="ptt-pause"], [data-icon="rec-stop"]')?.closest('button')
-        ?? document.querySelector('button[aria-label*="ausar"], button[aria-label*="ause"], button[aria-label*="etener"], button[aria-label*="top record"]');
+
+      const byAria = bar.querySelector(
+        'button[aria-label*="ausar" i], [role="button"][aria-label*="ausar" i], ' +
+        'button[aria-label*="ause" i], [role="button"][aria-label*="ause" i], ' +
+        'button[aria-label*="etener" i], [role="button"][aria-label*="etener" i], ' +
+        'button[aria-label*="stop" i], [role="button"][aria-label*="stop" i]'
+      );
+      if (isExternalToWVS(byAria)) return byAria;
+
+      for (const el of bar.querySelectorAll('svg title')) {
+        const txt = el.textContent?.toLowerCase() ?? '';
+        if (txt.includes('pause') || txt.includes('stop')) {
+          const btn = el.closest('button, [role="button"]');
+          if (isExternalToWVS(btn)) return btn;
+        }
+      }
+
+      return null;
     },
 
     findButtonBySvgTitle: (titleText) => {
       for (const el of document.querySelectorAll('svg title')) {
-        if (el.textContent === titleText) return el.closest('button');
+        if (el.textContent === titleText || el.textContent?.includes(titleText)) {
+          const btn = el.closest('button, [role="button"]');
+          if (isExternalToWVS(btn)) return btn;
+        }
       }
       return null;
     },
 
     findRecordingSendButton: () => {
-      const btn = window.wvs.findButtonBySvgTitle('ic-send-filled');
-      if (btn) return btn;
       const cancelBtn = window.wvs.findCancelButton();
-      if (!cancelBtn) return null;
-      const toolbar =
-        cancelBtn.closest('div[tabindex="0"]') ??
-        cancelBtn.parentElement?.parentElement?.parentElement;
-      return toolbar?.querySelector('button[aria-label="Enviar"], button[aria-label="Send"]') ?? null;
+      const bar = cancelBtn?.closest('footer') ??
+                  cancelBtn?.closest('div[tabindex]') ??
+                  cancelBtn?.parentElement?.parentElement?.parentElement ??
+                  document.querySelector('footer');
+
+      if (!bar) return null;
+
+      const byIcon = bar.querySelector(
+        '[data-icon="wds-ic-send-filled"], [data-icon="ic-send-filled"], [data-icon*="send"]'
+      );
+      if (byIcon) {
+        const btn = byIcon.closest('button, [role="button"]');
+        if (isExternalToWVS(btn)) return btn;
+      }
+
+      const byAria = bar.querySelector(
+        'button[aria-label*="enviar" i], [role="button"][aria-label*="enviar" i], ' +
+        'button[aria-label*="send" i], [role="button"][aria-label*="send" i]'
+      );
+      if (isExternalToWVS(byAria)) return byAria;
+
+      for (const el of bar.querySelectorAll('svg title')) {
+        const txt = el.textContent?.toLowerCase() ?? '';
+        if (txt.includes('send')) {
+          const btn = el.closest('button, [role="button"]');
+          if (isExternalToWVS(btn)) return btn;
+        }
+      }
+
+      return null;
     },
 
     handleDebugButtons: () => {
-      LOG('All visible buttons with aria-label:');
-      document.querySelectorAll('button[aria-label]').forEach((btn, i) => {
-        if (!btn.offsetParent) return;
+      LOG('All visible buttons / role=button:');
+      document.querySelectorAll('button, [role="button"]').forEach((btn, i) => {
+        if (!btn.offsetParent || !isExternalToWVS(btn)) return;
         LOG(
-          `  [${i}]`,
+          `  [${i}] <${btn.tagName.toLowerCase()}>`,
           `label="${btn.getAttribute('aria-label')}"`,
           `data-icon="${btn.querySelector('[data-icon]')?.getAttribute('data-icon') ?? ''}"`,
           `svg-title="${btn.querySelector('svg title')?.textContent ?? ''}"`,
