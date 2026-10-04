@@ -170,7 +170,7 @@
       }
       list.innerHTML = rows.map((item) => `
         <div class="wvs-lib-row" data-id="${escape(item.id)}">
-          <button type="button" class="wvs-lib-play" data-act="preview" title="Play">
+          <button type="button" class="wvs-lib-play" data-act="preview" title="${t('lib_preview')}">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
           </button>
           <span class="wvs-lib-name">${escape(item.title)}</span>
