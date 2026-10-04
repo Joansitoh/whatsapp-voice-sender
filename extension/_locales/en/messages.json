@@ -1,78 +1,56 @@
 {
-  "ext_name": {
-    "message": "WhatsApp Voice Sender",
-    "description": "Extension name"
-  },
-  "ext_description": {
-    "message": "Send audio files as voice notes in WhatsApp Web",
-    "description": "Extension description"
-  },
-  "err_no_chat": {
-    "message": "No active chat or microphone button not found.",
-    "description": "Error when no chat is open or mic button is missing"
-  },
-  "err_mic_not_found": {
-    "message": "Microphone button not found.",
-    "description": "Error when the mic button disappears before clicking"
-  },
-  "err_send_not_found": {
-    "message": "Send button not found. Check the console (F12).",
-    "description": "Error when the send button never appears"
-  },
-  "err_timeout": {
-    "message": "Timeout: the operation took too long.",
-    "description": "Safety timeout error"
-  },
-  "err_send_generic": {
-    "message": "Error sending",
-    "description": "Generic send error fallback in alert"
-  },
-  "btn_select_audio": {
-    "message": "Select audio",
-    "description": "Label for the pick-audio button inside the panel"
-  },
-  "btn_title": {
-    "message": "Voice Sender",
-    "description": "Tooltip for the main FAB button"
-  },
-  "popup_created_by": {
-    "message": "Created by",
-    "description": "Credits label in the popup"
-  },
-  "popup_github": {
-    "message": "View on GitHub",
-    "description": "GitHub link text in the popup"
-  },
-  "chk_listen_audio": {
-    "message": "Listen audio",
-    "description": "Checkbox label to hear the audio while recording"
-  },
-  "trim_title": {
-    "message": "Trim audio",
-    "description": "Title of the audio trim dialog"
-  },
-  "trim_start": {
-    "message": "Start",
-    "description": "Start time label in the trim dialog"
-  },
-  "trim_end": {
-    "message": "End",
-    "description": "End time label in the trim dialog"
-  },
-  "trim_cancel": {
-    "message": "Cancel",
-    "description": "Cancel button in the trim dialog"
-  },
-  "trim_send": {
-    "message": "Send",
-    "description": "Send button in the trim dialog"
-  },
-  "trim_sel": {
-    "message": "Selection",
-    "description": "Label for selected duration in the trim dialog"
-  },
-  "trim_tot": {
-    "message": "Total",
-    "description": "Label for total duration in the trim dialog"
-  }
+  "ext_name": { "message": "WhatsApp Voice Sender" },
+  "ext_description": { "message": "Send audio files and sounds as native voice notes in WhatsApp Web" },
+  "err_no_chat": { "message": "No active chat or microphone button not found." },
+  "err_mic_not_found": { "message": "Microphone button not found." },
+  "err_send_not_found": { "message": "Could not confirm the voice note was sent." },
+  "err_timeout": { "message": "Timeout: the operation took too long." },
+  "err_send_generic": { "message": "Error sending" },
+  "err_compose_text": { "message": "Clear the message box first. WhatsApp hides the mic while you type." },
+  "err_audio_init": { "message": "Could not prepare the virtual microphone. Reload WhatsApp Web." },
+  "err_rec_not_started": { "message": "WhatsApp did not start recording. Try again with an empty compose box." },
+  "btn_select_audio": { "message": "Select audio" },
+  "btn_library": { "message": "Sound library" },
+  "btn_title": { "message": "Voice Sender" },
+  "popup_created_by": { "message": "Created by" },
+  "popup_github": { "message": "View on GitHub" },
+  "popup_settings": { "message": "Applied when you send a voice note" },
+  "chk_listen_audio": { "message": "Listen while sending" },
+  "trim_title": { "message": "Trim audio" },
+  "trim_start": { "message": "Start" },
+  "trim_end": { "message": "End" },
+  "trim_cancel": { "message": "Cancel" },
+  "trim_send": { "message": "Send" },
+  "trim_sel": { "message": "Selection" },
+  "trim_tot": { "message": "Total" },
+  "lib_title": { "message": "Sound library" },
+  "lib_search": { "message": "Search sounds" },
+  "lib_region": { "message": "Trending region" },
+  "lib_tab_trend": { "message": "Trending" },
+  "lib_tab_fav": { "message": "Favorites" },
+  "lib_tab_recent": { "message": "Recent" },
+  "lib_loading": { "message": "Loading…" },
+  "lib_empty": { "message": "No sounds found." },
+  "lib_empty_fav": { "message": "No favorites yet. Star a sound to pin it." },
+  "lib_empty_recent": { "message": "Nothing sent yet." },
+  "lib_upload": { "message": "Upload audio" },
+  "lib_delete": { "message": "Remove from this device" },
+  "lib_delete_title": { "message": "Delete this audio?" },
+  "lib_delete_body": { "message": "It will be removed from Favorites and Recents on this device. This can’t be undone." },
+  "lib_delete_ok": { "message": "Delete" },
+  "lib_fav": { "message": "Favorite" },
+  "toast_sent": { "message": "Voice note sent" },
+  "toast_downloading": { "message": "Downloading sound…" },
+  "toast_download_fail": { "message": "Could not download that sound." },
+  "opt_shortcut_pick": { "message": "File shortcut" },
+  "opt_shortcut_lib": { "message": "Library shortcut" },
+  "opt_normalize": { "message": "Normalize volume" },
+  "opt_fade_in": { "message": "Fade in" },
+  "opt_fade_out": { "message": "Fade out" },
+  "opt_silence": { "message": "Trim silence" },
+  "whatsnew_title": { "message": "What's new in Voice Sender" },
+  "whatsnew_version": { "message": "Version" },
+  "whatsnew_next": { "message": "Next" },
+  "whatsnew_continue": { "message": "Continue" },
+  "whatsnew_close": { "message": "Close" }
 }

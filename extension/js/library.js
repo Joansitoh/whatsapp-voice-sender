@@ -1,0 +1,263 @@
+(function () {
+  'use strict';
+
+  const ask = (msg) => new Promise((resolve) => {
+    chrome.runtime.sendMessage(msg, (res) => resolve(res || { error: chrome.runtime.lastError?.message }));
+  });
+
+  window.wvs.toast = (message, kind = 'info') => {
+    document.getElementById('wvs-toast')?.remove();
+    const el = document.createElement('div');
+    el.id = 'wvs-toast';
+    el.className = `wvs-toast wvs-${kind}`;
+    el.textContent = message;
+    (document.getElementById('app') || document.body).appendChild(el);
+    setTimeout(() => el.classList.add('wvs-show'), 20);
+    setTimeout(() => {
+      el.classList.remove('wvs-show');
+      setTimeout(() => el.remove(), 220);
+    }, 2800);
+  };
+
+  window.wvs.openLibrary = async () => {
+    const { t, handleShowTrimDialog } = window.wvs;
+    document.getElementById('wvs-lib-overlay')?.remove();
+    const overlay = document.createElement('div');
+    overlay.id = 'wvs-lib-overlay';
+    overlay.innerHTML = `
+      <div id="wvs-lib" role="dialog" aria-label="${t('lib_title')}">
+        <header class="wvs-lib-head">
+          <strong>${t('lib_title')}</strong>
+          <div class="wvs-lib-head-actions">
+            <button type="button" id="wvs-lib-upload" aria-label="${t('lib_upload')}" title="${t('lib_upload')}">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M11 16V7.85l-2.6 2.6L7 9l5-5 5 5-1.4 1.45-2.6-2.6V16zm-7 4v-2h16v2z"/></svg>
+            </button>
+            <button type="button" id="wvs-lib-close" aria-label="${t('trim_cancel')}">✕</button>
+          </div>
+          <input id="wvs-lib-file" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac" hidden>
+        </header>
+        <div class="wvs-lib-search">
+          <input id="wvs-lib-q" type="search" placeholder="${t('lib_search')}" autocomplete="off">
+        </div>
+        <nav class="wvs-lib-tabs">
+          <button type="button" data-tab="trend" class="wvs-on">${t('lib_tab_trend')}</button>
+          <button type="button" data-tab="fav">${t('lib_tab_fav')}</button>
+          <button type="button" data-tab="recent">${t('lib_tab_recent')}</button>
+          <span class="wvs-lib-ink" aria-hidden="true"></span>
+        </nav>
+        <div id="wvs-lib-list" class="wvs-lib-list wvs-swap">${t('lib_loading')}</div>
+      </div>`;
+    (document.getElementById('app') || document.body).appendChild(overlay);
+    const place = () => {
+      const panel = overlay.querySelector('#wvs-lib');
+      const anchor = document.getElementById('wvs-btn-wrap') || window.wvs.findFooter?.();
+      const r = anchor?.getBoundingClientRect?.();
+      if (!panel || !r) return;
+      const width = Math.min(360, window.innerWidth - 16);
+      panel.style.width = `${width}px`;
+      panel.style.left = 'auto';
+      panel.style.right = `${Math.max(8, window.innerWidth - r.right)}px`;
+      panel.style.bottom = `${Math.max(8, window.innerHeight - r.top + 8)}px`;
+    };
+    place();
+    window.addEventListener('resize', place);
+
+    let tab = 'trend';
+    let items = [];
+    let lib = { favorites: [], recents: [] };
+    const list = overlay.querySelector('#wvs-lib-list');
+    const q = overlay.querySelector('#wvs-lib-q');
+    const blobs = [];
+    const close = () => {
+      overlay.classList.add('wvs-closing');
+      window.removeEventListener('resize', place);
+      document.getElementById('wvs-lib-audio')?.pause();
+      blobs.forEach((url) => URL.revokeObjectURL(url));
+      setTimeout(() => overlay.remove(), 160);
+    };
+    overlay.querySelector('#wvs-lib-close').onclick = close;
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+
+    const confirmDel = (item) => new Promise((resolve) => {
+      overlay.querySelector('#wvs-lib-confirm')?.remove();
+      const box = document.createElement('div');
+      box.id = 'wvs-lib-confirm';
+      box.innerHTML = `
+        <div class="wvs-lib-confirm-card" role="alertdialog" aria-labelledby="wvs-lib-confirm-title">
+          <h2 id="wvs-lib-confirm-title">${t('lib_delete_title')}</h2>
+          <p><strong>${escape(item.title)}</strong>. ${t('lib_delete_body')}</p>
+          <div class="wvs-lib-confirm-actions">
+            <button type="button" data-no>${t('trim_cancel')}</button>
+            <button type="button" data-yes>${t('lib_delete_ok')}</button>
+          </div>
+        </div>`;
+      overlay.querySelector('#wvs-lib').appendChild(box);
+      let settled = false;
+      const done = (ok) => {
+        if (box.classList.contains('wvs-closing')) return;
+        box.classList.add('wvs-closing');
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          box.remove();
+          resolve(ok);
+        };
+        box.addEventListener('animationend', (e) => { if (e.target === box) finish(); });
+        setTimeout(finish, 260);
+      };
+      box.querySelector('[data-no]').onclick = () => done(false);
+      box.querySelector('[data-yes]').onclick = () => done(true);
+      box.addEventListener('click', (e) => { if (e.target === box) done(false); });
+    });
+    const isFav = (id) => lib.favorites.some((x) => x.id === id);
+    const saveLib = () => ask({ type: 'wvs_library_set', favorites: lib.favorites, recents: lib.recents });
+    const escape = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const loadAudio = async (item) => {
+      if (item.audioData) return { audioData: item.audioData, mimeType: item.mimeType || 'audio/mpeg' };
+      return ask({ type: 'wvs_download', url: item.mp3 });
+    };
+
+    const goFav = () => {
+      tab = 'fav';
+      overlay.querySelectorAll('.wvs-lib-tabs button').forEach((b) => b.classList.toggle('wvs-on', b.dataset.tab === 'fav'));
+      overlay.querySelector('.wvs-lib-tabs').style.setProperty('--wvs-tab-x', '100%');
+      render(true);
+    };
+
+    overlay.querySelector('#wvs-lib-upload').onclick = () => overlay.querySelector('#wvs-lib-file').click();
+    overlay.querySelector('#wvs-lib-file').onchange = async ({ target }) => {
+      const file = target.files?.[0];
+      target.value = '';
+      if (!file) return;
+      if (file.size > 12 * 1024 * 1024) return window.wvs.toast(t('toast_download_fail'), 'err');
+      const audioData = await window.wvs.blobToBase64(file);
+      const item = {
+        id: `local-${Date.now()}`,
+        title: file.name.replace(/\.[^.]+$/, ''),
+        mimeType: file.type || 'audio/mpeg',
+        audioData,
+        local: true,
+        addedAt: Date.now(),
+      };
+      lib.favorites = [item, ...lib.favorites.filter((x) => x.id !== item.id)].slice(0, 80);
+      const saved = await saveLib();
+      if (saved?.error) return window.wvs.toast(saved.error, 'err');
+      goFav();
+    };
+
+    const sendItem = async (item) => {
+      close();
+      window.wvs.toast(t('toast_downloading'));
+      const res = await loadAudio(item);
+      if (res.error || !res.audioData) return window.wvs.toast(res.error || t('toast_download_fail'), 'err');
+      lib.recents = [{ ...item, sentAt: Date.now() }, ...lib.recents.filter((x) => x.id !== item.id)].slice(0, 30);
+      await saveLib();
+      await handleShowTrimDialog({ name: item.title, type: res.mimeType }, res.audioData);
+    };
+
+    const bumpList = () => {
+      list.classList.remove('wvs-swap');
+      void list.offsetWidth;
+      list.classList.add('wvs-swap');
+    };
+
+    const render = (animate) => {
+      const rows = tab === 'fav' ? lib.favorites : tab === 'recent' ? lib.recents : items;
+      if (!rows.length) {
+        list.textContent = tab === 'fav' ? t('lib_empty_fav') : tab === 'recent' ? t('lib_empty_recent') : t('lib_empty');
+        if (animate) bumpList();
+        return;
+      }
+      list.innerHTML = rows.map((item) => `
+        <div class="wvs-lib-row" data-id="${escape(item.id)}">
+          <button type="button" class="wvs-lib-play" data-act="preview" title="Play">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+          <span class="wvs-lib-name">${escape(item.title)}</span>
+          ${item.local ? `
+          <button type="button" class="wvs-lib-del" data-act="del" title="${t('lib_delete')}">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M7 21a2 2 0 0 1-2-2V7H4V5h5V4h6v1h5v2h-1v12a2 2 0 0 1-2 2zm2-4h2V9H9zm4 0h2V9h-2z"/></svg>
+          </button>` : `
+          <button type="button" class="wvs-lib-star${isFav(item.id) ? ' on' : ''}" data-act="fav" title="${t('lib_fav')}">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 17.3 6.2 21l1.6-6.7L2 9.8l6.9-.6L12 3l3.1 6.2 6.9.6-5.8 4.5L17.8 21z"/></svg>
+          </button>`}
+          <button type="button" class="wvs-lib-send" data-act="send" title="${t('trim_send')}">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3.4 20.6V13.5L14.2 12 3.4 10.5V3.4L22 12z"/></svg>
+          </button>
+        </div>`).join('');
+      list.querySelectorAll('.wvs-lib-row').forEach((row) => {
+        const item = rows.find((x) => x.id === row.dataset.id);
+        if (!item) return;
+        row.querySelectorAll('button').forEach((btn) => {
+          btn.onclick = async (e) => {
+            e.stopPropagation();
+            if (btn.dataset.act === 'del') {
+              if (!await confirmDel(item)) return;
+              lib.favorites = lib.favorites.filter((x) => x.id !== item.id);
+              lib.recents = lib.recents.filter((x) => x.id !== item.id);
+              await saveLib();
+              render();
+              return;
+            }
+            if (btn.dataset.act === 'fav') {
+              lib.favorites = isFav(item.id)
+                ? lib.favorites.filter((x) => x.id !== item.id)
+                : [{ ...item, addedAt: Date.now() }, ...lib.favorites].slice(0, 80);
+              await saveLib();
+              render();
+              return;
+            }
+            if (btn.dataset.act === 'send') return sendItem(item);
+            const prev = document.getElementById('wvs-lib-audio');
+            const wasThis = btn.classList.contains('wvs-playing');
+            prev?.pause();
+            prev?.remove();
+            overlay.querySelectorAll('.wvs-lib-play').forEach((b) => b.classList.remove('wvs-playing'));
+            if (wasThis) return;
+            btn.classList.add('wvs-playing');
+            const res = await loadAudio(item);
+            if (res.error || !res.audioData) {
+              btn.classList.remove('wvs-playing');
+              return window.wvs.toast(res.error || t('toast_download_fail'), 'err');
+            }
+            const bin = Uint8Array.from(atob(res.audioData), (c) => c.charCodeAt(0));
+            const url = URL.createObjectURL(new Blob([bin], { type: res.mimeType || 'audio/mpeg' }));
+            blobs.push(url);
+            const audio = Object.assign(document.createElement('audio'), { id: 'wvs-lib-audio', src: url, autoplay: true });
+            overlay.appendChild(audio);
+            audio.onended = () => { btn.classList.remove('wvs-playing'); audio.remove(); };
+          };
+        });
+      });
+      if (animate) bumpList();
+    };
+
+    const loadTrend = async () => {
+      list.textContent = t('lib_loading');
+      bumpList();
+      const res = await ask({ type: 'wvs_catalog', query: q.value });
+      if (res.error) { list.textContent = res.error; return; }
+      items = res.items || [];
+      render(true);
+    };
+
+    overlay.querySelectorAll('.wvs-lib-tabs button').forEach((btn, i) => {
+      btn.onclick = () => {
+        overlay.querySelectorAll('.wvs-lib-tabs button').forEach((b) => b.classList.toggle('wvs-on', b === btn));
+        overlay.querySelector('.wvs-lib-tabs').style.setProperty('--wvs-tab-x', `${i * 100}%`);
+        tab = btn.dataset.tab;
+        tab === 'trend' ? loadTrend() : render(true);
+      };
+    });
+    let debounce;
+    q.addEventListener('input', () => {
+      clearTimeout(debounce);
+      debounce = setTimeout(loadTrend, 280);
+    });
+
+    const stored = await ask({ type: 'wvs_library_get' });
+    lib.favorites = stored.favorites || [];
+    lib.recents = stored.recents || [];
+    await loadTrend();
+  };
+})();

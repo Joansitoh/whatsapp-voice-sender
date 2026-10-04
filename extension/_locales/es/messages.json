@@ -1,78 +1,56 @@
 {
-  "ext_name": {
-    "message": "WhatsApp Voice Sender",
-    "description": "Nombre de la extensión"
-  },
-  "ext_description": {
-    "message": "Envía archivos de audio como notas de voz en WhatsApp Web",
-    "description": "Descripción de la extensión"
-  },
-  "err_no_chat": {
-    "message": "No hay chat abierto o no se encuentra el botón de micrófono.",
-    "description": "Error cuando no hay chat abierto o falta el botón del micrófono"
-  },
-  "err_mic_not_found": {
-    "message": "Botón de micrófono no encontrado.",
-    "description": "Error cuando el botón del micrófono desaparece antes de hacer click"
-  },
-  "err_send_not_found": {
-    "message": "No se encontró el botón de enviar. Revisa la consola (F12).",
-    "description": "Error cuando el botón de enviar nunca aparece"
-  },
-  "err_timeout": {
-    "message": "Timeout: la operación tardó demasiado.",
-    "description": "Error de timeout de seguridad"
-  },
-  "err_send_generic": {
-    "message": "Error al enviar",
-    "description": "Error genérico de envío en el alert"
-  },
-  "btn_select_audio": {
-    "message": "Seleccionar audio",
-    "description": "Etiqueta del botón para elegir audio dentro del panel"
-  },
-  "btn_title": {
-    "message": "Voice Sender",
-    "description": "Tooltip del botón principal"
-  },
-  "popup_created_by": {
-    "message": "Creado por",
-    "description": "Texto de créditos en el popup"
-  },
-  "popup_github": {
-    "message": "Ver en GitHub",
-    "description": "Texto del enlace a GitHub en el popup"
-  },
-  "chk_listen_audio": {
-    "message": "Escuchar audio",
-    "description": "Etiqueta del checkbox para escuchar el audio mientras se graba"
-  },
-  "trim_title": {
-    "message": "Recortar audio",
-    "description": "Título del diálogo de recorte de audio"
-  },
-  "trim_start": {
-    "message": "Inicio",
-    "description": "Etiqueta de tiempo de inicio en el diálogo de recorte"
-  },
-  "trim_end": {
-    "message": "Fin",
-    "description": "Etiqueta de tiempo de fin en el diálogo de recorte"
-  },
-  "trim_cancel": {
-    "message": "Cancelar",
-    "description": "Botón cancelar en el diálogo de recorte"
-  },
-  "trim_send": {
-    "message": "Enviar",
-    "description": "Botón enviar en el diálogo de recorte"
-  },
-  "trim_sel": {
-    "message": "Selección",
-    "description": "Etiqueta para la duración seleccionada en el diálogo de recorte"
-  },
-  "trim_tot": {
-    "message": "Total",
-    "description": "Etiqueta para la duración total en el diálogo de recorte"
-  }
+  "ext_name": { "message": "WhatsApp Voice Sender" },
+  "ext_description": { "message": "Envía archivos de audio y sonidos como notas de voz nativas en WhatsApp Web" },
+  "err_no_chat": { "message": "No hay chat abierto o no se encuentra el botón de micrófono." },
+  "err_mic_not_found": { "message": "Botón de micrófono no encontrado." },
+  "err_send_not_found": { "message": "No se pudo confirmar el envío de la nota de voz." },
+  "err_timeout": { "message": "Timeout: la operación tardó demasiado." },
+  "err_send_generic": { "message": "Error al enviar" },
+  "err_compose_text": { "message": "Vacía el cuadro de mensaje. WhatsApp oculta el micrófono al escribir." },
+  "err_audio_init": { "message": "No se pudo preparar el micrófono virtual. Recarga WhatsApp Web." },
+  "err_rec_not_started": { "message": "WhatsApp no inició la grabación. Prueba con el compositor vacío." },
+  "btn_select_audio": { "message": "Seleccionar audio" },
+  "btn_library": { "message": "Biblioteca" },
+  "btn_title": { "message": "Voice Sender" },
+  "popup_created_by": { "message": "Creado por" },
+  "popup_github": { "message": "Ver en GitHub" },
+  "popup_settings": { "message": "Se aplican al enviar la nota de voz" },
+  "chk_listen_audio": { "message": "Escuchar al enviar" },
+  "trim_title": { "message": "Recortar audio" },
+  "trim_start": { "message": "Inicio" },
+  "trim_end": { "message": "Fin" },
+  "trim_cancel": { "message": "Cancelar" },
+  "trim_send": { "message": "Enviar" },
+  "trim_sel": { "message": "Selección" },
+  "trim_tot": { "message": "Total" },
+  "lib_title": { "message": "Biblioteca de sonidos" },
+  "lib_search": { "message": "Buscar sonidos" },
+  "lib_region": { "message": "Región de tendencias" },
+  "lib_tab_trend": { "message": "Tendencias" },
+  "lib_tab_fav": { "message": "Favoritos" },
+  "lib_tab_recent": { "message": "Recientes" },
+  "lib_loading": { "message": "Cargando…" },
+  "lib_empty": { "message": "No hay sonidos." },
+  "lib_empty_fav": { "message": "Aún no hay favoritos. Marca una estrella para fijar." },
+  "lib_empty_recent": { "message": "Todavía no has enviado nada." },
+  "lib_upload": { "message": "Subir audio" },
+  "lib_delete": { "message": "Eliminar de este dispositivo" },
+  "lib_delete_title": { "message": "¿Eliminar este audio?" },
+  "lib_delete_body": { "message": "Se borrará de Favoritos y Recientes en este dispositivo. No se puede deshacer." },
+  "lib_delete_ok": { "message": "Eliminar" },
+  "lib_fav": { "message": "Favorito" },
+  "toast_sent": { "message": "Nota de voz enviada" },
+  "toast_downloading": { "message": "Descargando sonido…" },
+  "toast_download_fail": { "message": "No se pudo descargar ese sonido." },
+  "opt_shortcut_pick": { "message": "Atajo de archivo" },
+  "opt_shortcut_lib": { "message": "Atajo de biblioteca" },
+  "opt_normalize": { "message": "Normalizar volumen" },
+  "opt_fade_in": { "message": "Entrada suave" },
+  "opt_fade_out": { "message": "Salida suave" },
+  "opt_silence": { "message": "Recortar silencio" },
+  "whatsnew_title": { "message": "Novedades en Voice Sender" },
+  "whatsnew_version": { "message": "Versión" },
+  "whatsnew_next": { "message": "Siguiente" },
+  "whatsnew_continue": { "message": "Continuar" },
+  "whatsnew_close": { "message": "Cerrar" }
 }

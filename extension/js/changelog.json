@@ -1,0 +1,39 @@
+[
+  {
+    "version": "1.3.2",
+    "items": [
+      {
+        "icon": "library",
+        "preview": "library",
+        "title_es": "Biblioteca de sonidos en el chat",
+        "title_en": "A sound library in the chat",
+        "es": "Al lado del micrófono de WhatsApp hay un botón de Voice Sender. Ábrelo para buscar memes y efectos, marcar favoritos o repetir lo que ya enviaste. Todo se manda como una nota de voz normal.",
+        "en": "Next to WhatsApp’s mic you’ll see the Voice Sender button. Open it to search memes and effects, star favorites, or resend something you already used. Everything goes out as a normal voice note."
+      },
+      {
+        "icon": "upload",
+        "preview": "upload",
+        "title_es": "Sube tus propios audios",
+        "title_en": "Upload your own audio",
+        "es": "En la biblioteca, el icono de subir (arriba a la derecha) acepta mp3, wav y similares. El archivo se guarda en Favoritos y puedes reenviarlo cuando quieras, sin buscarlo otra vez en el disco.",
+        "en": "In the library, the upload icon (top right) accepts mp3, wav and similar files. The clip is saved in Favorites so you can send it again without digging through your disk."
+      },
+      {
+        "icon": "wave",
+        "preview": "wave",
+        "title_es": "Recorta antes de enviar",
+        "title_en": "Trim before you send",
+        "es": "Cuando eliges un sonido se abre un recorte: marca inicio y fin, sube o baja el volumen, y activa normalizar, fundidos o quitar silencios. Así no mandas 20 segundos vacíos ni un audio que pega un grito.",
+        "en": "When you pick a sound, a trim window opens: set start and end, change volume, and turn on normalize, fades, or silence removal. You won’t send 20 seconds of nothing or a clip that blows out the speakers."
+      },
+      {
+        "icon": "sliders",
+        "preview": "sliders",
+        "title_es": "Ajustes en el icono de Chrome",
+        "title_en": "Settings in the Chrome icon",
+        "es": "Haz clic en Voice Sender en la barra de herramientas de Chrome (el icono de la extensión). Ahí puedes dejar siempre activo normalizar, fades, recortar silencio o escuchar el audio al enviarlo. Sirven para todos los envíos, no hace falta repetirlo en cada chat.",
+        "en": "Click Voice Sender in the Chrome toolbar (the extension icon). You can keep normalize, fades, silence trim, or “listen while sending” on by default. They apply to every send, so you don’t have to set them in each chat."
+      }
+    ]
+  }
+]
