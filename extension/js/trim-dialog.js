@@ -223,7 +223,10 @@
       }
       paintChips();
       redraw();
-      if (playing) { stopPreview(); playBtn.click(); }
+      if (playing) {
+        stopPreview();
+        startPreview();
+      }
     });
 
     const paintSlider = () => {
@@ -335,25 +338,27 @@
     };
     document.addEventListener('keydown', onKeyDown);
 
-    let prevCtx = null, prevSrc = null, prevAnim = null, playing = false;
+    let prevCtx = null, prevSrc = null, prevAnim = null, prevEndTimer = null, playing = false;
 
     const stopPreview = () => {
       if (prevSrc)  { try { prevSrc.onended = null; prevSrc.stop(); } catch {} prevSrc = null; }
       if (prevCtx)  { try { prevCtx.close(); } catch {} prevCtx = null; }
       prevGain = null;
       if (prevAnim) { cancelAnimationFrame(prevAnim); prevAnim = null; }
+      if (prevEndTimer) { clearTimeout(prevEndTimer); prevEndTimer = null; }
       if (!playing) return;
       playing = false;
       playhead.style.display = 'none';
       playPath.setAttribute('d', 'M8 5v14l11-7z');
     };
 
-    playBtn.addEventListener('click', () => {
-      if (playing) { stopPreview(); return; }
+    const startPreview = async () => {
+      if (playing) return;
       playing = true;
       playPath.setAttribute('d', 'M6 19h4V5H6v14zm8-14v14h4V5h-4z');
 
       prevCtx = new AudioContext();
+      try { if (prevCtx.state === 'suspended') await prevCtx.resume(); } catch {}
       const buf = prevCtx.createBuffer(audioBuffer.numberOfChannels, audioBuffer.length, audioBuffer.sampleRate);
       for (let ch = 0; ch < audioBuffer.numberOfChannels; ch++) {
         buf.copyToChannel(audioBuffer.getChannelData(ch), ch);
@@ -364,7 +369,7 @@
       prevGain = prevCtx.createGain();
       prevSrc.connect(prevGain).connect(prevCtx.destination);
 
-      const trimDur = (eFrac - sFrac) * duration;
+      const trimDur = Math.max(0.05, (eFrac - sFrac) * duration);
       const startAt = prevCtx.currentTime;
       const fade = Math.min(0.08, trimDur / 4);
       if (fx.fadeIn) {
@@ -377,12 +382,12 @@
         prevGain.gain.setValueAtTime(vol, startAt + trimDur - fade);
         prevGain.gain.linearRampToValueAtTime(0.0001, startAt + trimDur);
       }
-      prevSrc.start(0, sFrac * duration, trimDur);
+      prevSrc.start(startAt, sFrac * duration, trimDur);
       playhead.style.display = 'block';
 
       const sf = sFrac, ef = eFrac;
       const tick = () => {
-        if (!playing) return;
+        if (!playing || !prevCtx) return;
         const pct      = Math.min((prevCtx.currentTime - startAt) / trimDur, 1);
         const audioPos = sf + pct * (ef - sf);
         const vW       = viewEnd - viewStart;
@@ -393,10 +398,17 @@
         } else {
           playhead.style.display = 'none';
         }
-        if (pct < 1) { prevAnim = requestAnimationFrame(tick); } else { stopPreview(); }
+        if (pct < 1) prevAnim = requestAnimationFrame(tick);
+        else stopPreview();
       };
       prevAnim = requestAnimationFrame(tick);
       prevSrc.onended = stopPreview;
+      prevEndTimer = setTimeout(stopPreview, Math.ceil((trimDur + 0.2) * 1000));
+    };
+
+    playBtn.addEventListener('click', () => {
+      if (playing) stopPreview();
+      else startPreview();
     });
 
     let cleanedUp = false;

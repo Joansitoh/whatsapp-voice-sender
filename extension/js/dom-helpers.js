@@ -174,7 +174,16 @@
       'cancel', 'eliminar', 'delete', 'trash', 'discard', 'descartar', 'borrar',
       'apagar', 'lixeira', 'papelera', 'annuler', 'abbrechen', 'bin', 'garbage',
     ]),
-    findPauseStopButton: () => findBarButton(['pause', 'pausar', 'stop', 'detener', 'parar']),
+    findPauseStopButton: () => {
+      const footer = findFooter();
+      if (!footer) return null;
+      const icon = footer.querySelector('[data-icon*="pause" i], [data-testid*="pause" i], [data-icon*="stop" i]');
+      const named = icon?.closest(BTN);
+      if (named && !isOurs(named) && isVisible(named) && !isDisabled(named)) {
+        return named.querySelector('button') || named;
+      }
+      return findBarButton(['pause', 'pausar', 'stop', 'detener', 'parar']);
+    },
     findRecordingSendButton: () => {
       const footer = findFooter();
       if (!footer) return null;

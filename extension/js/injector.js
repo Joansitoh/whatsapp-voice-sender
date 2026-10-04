@@ -52,6 +52,7 @@
 
   const cleanupSession = () => {
     if (!session) return;
+    clearTimeout(session.endTimer);
     clearInterval(session.meter);
     try { session.source?.stop(); } catch {}
     try { session.source?.disconnect(); } catch {}
@@ -93,7 +94,15 @@
       }
     }
     source.start(0, trimStart, trimDuration);
-    source.onended = () => post({ type: 'WVS_AUDIO_ENDED', sendId: session?.sendId, duration: trimDuration });
+    let ended = false;
+    const finish = () => {
+      if (ended) return;
+      ended = true;
+      clearTimeout(session?.endTimer);
+      post({ type: 'WVS_AUDIO_ENDED', sendId: session?.sendId, duration: trimDuration });
+    };
+    source.onended = finish;
+    if (session) session.endTimer = setTimeout(finish, Math.ceil((trimDuration + 0.45) * 1000));
     post({ type: 'WVS_AUDIO_STARTED', sendId: session.sendId, duration: trimDuration });
   };
 

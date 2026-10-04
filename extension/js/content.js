@@ -122,9 +122,15 @@
 
         const elapsed = Date.now() - recStart;
         if (elapsed < 1200) await sleep(1200 - elapsed);
-        await sleep(250);
+        await sleep(150);
 
-        if (outgoingVoiceAppeared(snap) || (findComposeInput() && !findRecordingBar())) {
+        const pauseBtn = findPauseStopButton();
+        if (pauseBtn) {
+          triggerClick(pauseBtn);
+          await sleep(220);
+        }
+
+        if (outgoingVoiceAppeared(snap) || !findRecordingBar()) {
           return done({ success: true });
         }
         return done({ success: true, quiet: true });
