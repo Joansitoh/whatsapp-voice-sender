@@ -115,12 +115,13 @@
     findVoiceCluster: () => {
       const footer = findFooter();
       if (!footer) return null;
-      const innerMic = footer.querySelector('button[data-tab="11"]')
+      const innerMic = [...footer.querySelectorAll('button[data-tab="11"]')].find((btn) => isVisible(btn) && !isOurs(btn))
         || [...footer.querySelectorAll('button')].find((btn) => {
-          if (isOurs(btn) || !String(btn.className).includes('html-button')) return false;
+          if (isOurs(btn) || !isVisible(btn) || !String(btn.className).includes('html-button')) return false;
           return /voz|voice|mic|ptt/i.test(btn.getAttribute('aria-label') || '');
         });
-      const outerVoice = footer.querySelector('button[aria-label="Mensaje de voz"], button[aria-label="Voice message"]');
+      const outerVoice = [...footer.querySelectorAll('button[aria-label="Mensaje de voz"], button[aria-label="Voice message"]')]
+        .find((btn) => isVisible(btn) && !isOurs(btn));
       const voiceBtn = innerMic || outerVoice;
       if (!voiceBtn) return null;
       const outer = innerMic?.parentElement?.closest('button') || outerVoice || innerMic;
@@ -174,6 +175,21 @@
       'cancel', 'eliminar', 'delete', 'trash', 'discard', 'descartar', 'borrar',
       'apagar', 'lixeira', 'papelera', 'annuler', 'abbrechen', 'bin', 'garbage',
     ]),
+    findRecordingDiscard: () => {
+      const footer = findFooter();
+      if (!footer) return null;
+      const icon = footer.querySelector(
+        '[data-icon*="trash" i], [data-icon*="delete" i], [data-testid*="trash" i], [data-testid*="delete" i]',
+      );
+      const named = icon?.closest(BTN);
+      if (named && !isOurs(named) && isVisible(named) && !isDisabled(named)) {
+        return named.querySelector('button') || named;
+      }
+      return findBarButton([
+        'trash', 'delete', 'eliminar', 'discard', 'descartar', 'borrar',
+        'apagar', 'lixeira', 'papelera', 'bin', 'garbage',
+      ]);
+    },
     findPauseStopButton: () => {
       const footer = findFooter();
       if (!footer) return null;
@@ -208,9 +224,12 @@
     findRecordingBar: () => {
       const footer = findFooter();
       if (!footer) return null;
-      if (window.wvs.findCancelButton()) return footer;
-      if (/\d:\d{2}/.test(footer.textContent || '')) return footer;
-      return null;
+      const recording = core.isRecordingUi({
+        hasPause: Boolean(window.wvs.findPauseStopButton()),
+        hasTrash: Boolean(window.wvs.findRecordingDiscard()),
+        hasTimer: /\d:\d{2}/.test(footer.textContent || ''),
+      });
+      return recording ? footer : null;
     },
     findToolbarParent: (input) => {
       const footer = findFooter();

@@ -34,6 +34,7 @@
   "lib_empty_fav": { "message": "No favorites yet. Star a sound to pin it." },
   "lib_empty_recent": { "message": "Nothing sent yet." },
   "lib_upload": { "message": "Upload audio" },
+  "lib_upload_folder": { "message": "Upload folder" },
   "lib_delete": { "message": "Remove from this device" },
   "lib_delete_title": { "message": "Delete this audio?" },
   "lib_delete_body": { "message": "It will be removed from Favorites and Recents on this device. This can’t be undone." },
@@ -52,7 +53,6 @@
   "opt_listen": { "message": "Listen while sending" },
   "whatsnew_title": { "message": "What's new in Voice Sender" },
   "whatsnew_version": { "message": "Version" },
-  "whatsnew_next": { "message": "Next" },
-  "whatsnew_continue": { "message": "Continue" },
+  "whatsnew_continue": { "message": "Got it" },
   "whatsnew_close": { "message": "Close" }
 }

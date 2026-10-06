@@ -4,7 +4,7 @@
   const {
     LOG, t, sleep, blobToBase64, waitForElement, triggerClick,
     findMicButton, findVoiceCluster, findCancelButton, findPauseStopButton,
-    findRecordingSendButton, findRecordingBar, handleDebugButtons,
+    findRecordingSendButton, findRecordingBar, findRecordingDiscard, handleDebugButtons,
     findComposeInput,
     composeHasText, snapshotChat, outgoingVoiceAppeared,
     handleShowTrimDialog,
@@ -104,8 +104,8 @@
         const stream = await streamP;
         if (!bar || !stream || stream.type === 'WVS_ERROR') {
           handleDebugButtons();
-          const cancel = findCancelButton();
-          if (cancel) triggerClick(cancel);
+          const discard = findRecordingDiscard() || findCancelButton();
+          if (discard) triggerClick(discard);
           return done({ success: false, error: t('err_rec_not_started') });
         }
 

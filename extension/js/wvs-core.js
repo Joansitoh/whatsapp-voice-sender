@@ -136,6 +136,25 @@
     return parseCatalogPayload({ data: rows });
   };
 
+  // Pause is unique to the PTT bar. Trash+timer avoids mistaking reply close/X for discard.
+  const isRecordingUi = ({ hasPause = false, hasTrash = false, hasTimer = false } = {}) => {
+    if (hasPause) return true;
+    return Boolean(hasTrash && hasTimer);
+  };
+
+  const AUDIO_EXT = /\.(mp3|wav|ogg|m4a|aac|flac|opus|webm)$/i;
+  const isAudioUploadFile = ({ name = '', type = '', size = 0 } = {}) => {
+    if (!size || size > 12 * 1024 * 1024) return false;
+    if (String(type).startsWith('audio/')) return true;
+    return AUDIO_EXT.test(name);
+  };
+
+  const filterLibItems = (items, query) => {
+    const needle = foldText(query);
+    if (!needle) return items || [];
+    return (items || []).filter((item) => foldText(item?.title).includes(needle));
+  };
+
   return {
     foldText,
     scoreMicControl,
@@ -147,6 +166,9 @@
     isAllowedSoundUrl,
     parseCatalogPayload,
     parseCatalogHtml,
+    isRecordingUi,
+    isAudioUploadFile,
+    filterLibItems,
     DEFAULTS,
   };
 });

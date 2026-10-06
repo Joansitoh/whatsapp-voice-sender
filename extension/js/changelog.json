@@ -1,6 +1,35 @@
 [
   {
-    "version": "1.3.2",
+    "version": "1.3.1",
+    "items": [
+      {
+        "icon": "library",
+        "preview": "library",
+        "title_es": "Responder y etiquetar sin líos",
+        "title_en": "Reply and tag without losing the button",
+        "es": "Al responder un mensaje, el botón de Voice Sender ya no desaparece y puedes enviar el audio etiquetado como respuesta. Antes la cita se confundía con una grabación y cortaba el envío.",
+        "en": "When you reply to a message, the Voice Sender button stays put and you can send the audio tagged as a reply. Before, the quote bar was mistaken for a recording and blocked the send."
+      },
+      {
+        "icon": "upload",
+        "preview": "upload",
+        "title_es": "Carga una carpeta entera",
+        "title_en": "Load a whole folder",
+        "es": "En la biblioteca hay un icono de carpeta junto al de subir. Elige una carpeta de audios y se añaden a Favoritos de golpe (solo archivos de audio, con el mismo límite de tamaño).",
+        "en": "In the library there’s a folder icon next to upload. Pick a folder of clips and they’re added to Favorites in one go (audio files only, same size limit)."
+      },
+      {
+        "icon": "library",
+        "preview": "library",
+        "title_es": "Buscador también en Favoritos y Recientes",
+        "title_en": "Search works on Favorites and Recent",
+        "es": "El cuadro de búsqueda ya filtra Favoritos y Recientes por nombre. Antes solo servía en Tendencias y en las otras pestañas no hacía nada útil.",
+        "en": "The search box now filters Favorites and Recent by name. Before it only drove Trending, and on the other tabs it didn’t help."
+      }
+    ]
+  },
+  {
+    "version": "1.3.0",
     "items": [
       {
         "icon": "library",

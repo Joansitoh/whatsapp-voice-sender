@@ -34,6 +34,7 @@
   "lib_empty_fav": { "message": "Aún no hay favoritos. Marca una estrella para fijar." },
   "lib_empty_recent": { "message": "Todavía no has enviado nada." },
   "lib_upload": { "message": "Subir audio" },
+  "lib_upload_folder": { "message": "Subir carpeta" },
   "lib_delete": { "message": "Eliminar de este dispositivo" },
   "lib_delete_title": { "message": "¿Eliminar este audio?" },
   "lib_delete_body": { "message": "Se borrará de Favoritos y Recientes en este dispositivo. No se puede deshacer." },
@@ -52,7 +53,6 @@
   "opt_listen": { "message": "Escuchar al enviar" },
   "whatsnew_title": { "message": "Novedades en Voice Sender" },
   "whatsnew_version": { "message": "Versión" },
-  "whatsnew_next": { "message": "Siguiente" },
-  "whatsnew_continue": { "message": "Continuar" },
+  "whatsnew_continue": { "message": "Entendido" },
   "whatsnew_close": { "message": "Cerrar" }
 }

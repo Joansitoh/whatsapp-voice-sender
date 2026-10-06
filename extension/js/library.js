@@ -32,9 +32,13 @@
             <button type="button" id="wvs-lib-upload" aria-label="${t('lib_upload')}" title="${t('lib_upload')}">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M11 16V7.85l-2.6 2.6L7 9l5-5 5 5-1.4 1.45-2.6-2.6V16zm-7 4v-2h16v2z"/></svg>
             </button>
+            <button type="button" id="wvs-lib-folder" aria-label="${t('lib_upload_folder')}" title="${t('lib_upload_folder')}">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
+            </button>
             <button type="button" id="wvs-lib-close" aria-label="${t('trim_cancel')}">✕</button>
           </div>
-          <input id="wvs-lib-file" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac" hidden>
+          <input id="wvs-lib-file" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac" multiple hidden>
+          <input id="wvs-lib-dir" type="file" webkitdirectory multiple hidden>
         </header>
         <div class="wvs-lib-search">
           <input id="wvs-lib-q" type="search" placeholder="${t('lib_search')}" autocomplete="off">
@@ -125,24 +129,38 @@
     };
 
     overlay.querySelector('#wvs-lib-upload').onclick = () => overlay.querySelector('#wvs-lib-file').click();
-    overlay.querySelector('#wvs-lib-file').onchange = async ({ target }) => {
-      const file = target.files?.[0];
-      target.value = '';
-      if (!file) return;
-      if (file.size > 12 * 1024 * 1024) return window.wvs.toast(t('toast_download_fail'), 'err');
-      const audioData = await window.wvs.blobToBase64(file);
-      const item = {
-        id: `local-${Date.now()}`,
-        title: file.name.replace(/\.[^.]+$/, ''),
-        mimeType: file.type || 'audio/mpeg',
-        audioData,
-        local: true,
-        addedAt: Date.now(),
-      };
-      lib.favorites = [item, ...lib.favorites.filter((x) => x.id !== item.id)].slice(0, 80);
+    overlay.querySelector('#wvs-lib-folder').onclick = () => overlay.querySelector('#wvs-lib-dir').click();
+    const ingestFiles = async (fileList) => {
+      const files = [...(fileList || [])].filter((f) => window.wvs.isAudioUploadFile(f));
+      if (!files.length) return window.wvs.toast(t('toast_download_fail'), 'err');
+      const now = Date.now();
+      const added = [];
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const audioData = await window.wvs.blobToBase64(file);
+        added.push({
+          id: `local-${now}-${i}`,
+          title: file.name.replace(/\.[^.]+$/, ''),
+          mimeType: file.type || 'audio/mpeg',
+          audioData,
+          local: true,
+          addedAt: now,
+        });
+      }
+      lib.favorites = [...added, ...lib.favorites].slice(0, 80);
       const saved = await saveLib();
       if (saved?.error) return window.wvs.toast(saved.error, 'err');
       goFav();
+    };
+    overlay.querySelector('#wvs-lib-file').onchange = async ({ target }) => {
+      const list = target.files;
+      target.value = '';
+      await ingestFiles(list);
+    };
+    overlay.querySelector('#wvs-lib-dir').onchange = async ({ target }) => {
+      const list = target.files;
+      target.value = '';
+      await ingestFiles(list);
     };
 
     const sendItem = async (item) => {
@@ -162,9 +180,12 @@
     };
 
     const render = (animate) => {
-      const rows = tab === 'fav' ? lib.favorites : tab === 'recent' ? lib.recents : items;
+      const source = tab === 'fav' ? lib.favorites : tab === 'recent' ? lib.recents : items;
+      const rows = tab === 'trend' ? source : window.wvs.filterLibItems(source, q.value);
       if (!rows.length) {
-        list.textContent = tab === 'fav' ? t('lib_empty_fav') : tab === 'recent' ? t('lib_empty_recent') : t('lib_empty');
+        list.textContent = source.length
+          ? t('lib_empty')
+          : tab === 'fav' ? t('lib_empty_fav') : tab === 'recent' ? t('lib_empty_recent') : t('lib_empty');
         if (animate) bumpList();
         return;
       }
@@ -252,7 +273,10 @@
     let debounce;
     q.addEventListener('input', () => {
       clearTimeout(debounce);
-      debounce = setTimeout(loadTrend, 280);
+      debounce = setTimeout(() => {
+        if (tab === 'trend') loadTrend();
+        else render(true);
+      }, 280);
     });
 
     const stored = await ask({ type: 'wvs_library_get' });

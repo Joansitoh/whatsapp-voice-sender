@@ -44,4 +44,25 @@ const htmlItems = core.parseCatalogHtml(`
 assert.equal(htmlItems.length, 2);
 assert.equal(htmlItems[0].mp3, 'https://www.myinstants.com/media/sounds/vine-boom.mp3');
 
+// Reply quote may have a close/X and even a time — not a recording
+assert.equal(core.isRecordingUi({ hasPause: false, hasTrash: false, hasTimer: true }), false);
+assert.equal(core.isRecordingUi({ hasPause: false, hasTrash: false, hasTimer: false }), false);
+// Live recording: pause control, or trash+timer together
+assert.equal(core.isRecordingUi({ hasPause: true, hasTrash: false, hasTimer: false }), true);
+assert.equal(core.isRecordingUi({ hasPause: false, hasTrash: true, hasTimer: true }), true);
+assert.equal(core.isRecordingUi({ hasPause: false, hasTrash: true, hasTimer: false }), false);
+
+assert.equal(core.isAudioUploadFile({ name: 'meme.mp3', type: 'audio/mpeg', size: 1000 }), true);
+assert.equal(core.isAudioUploadFile({ name: 'readme.txt', type: 'text/plain', size: 1000 }), false);
+assert.equal(core.isAudioUploadFile({ name: 'big.mp3', type: 'audio/mpeg', size: 13 * 1024 * 1024 }), false);
+
+assert.deepEqual(
+  core.filterLibItems([{ title: 'Bruh' }, { title: 'Vine Boom' }], 'vin'),
+  [{ title: 'Vine Boom' }],
+);
+assert.deepEqual(
+  core.filterLibItems([{ title: 'Bruh' }, { title: 'Vine Boom' }], ''),
+  [{ title: 'Bruh' }, { title: 'Vine Boom' }],
+);
+
 console.log('wvs-core tests ok');
