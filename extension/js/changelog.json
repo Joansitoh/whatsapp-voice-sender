@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.3.2",
+    "items": [
+      {
+        "icon": "upload",
+        "preview": "upload",
+        "title_es": "Subir mp3 y carpetas, de verdad",
+        "title_en": "Uploading mp3s and folders actually works",
+        "es": "Se rompió la subida de audios y carpetas en la 1.3.1: al elegir el archivo se vaciaba antes de leerlo y salía un error raro de “descarga”. Ya está corregido.",
+        "en": "Audio and folder upload broke in 1.3.1: the file list was cleared before it was read, so you got a weird “download” error. That’s fixed."
+      },
+      {
+        "icon": "library",
+        "preview": "library",
+        "title_es": "Borrar favoritos por selección",
+        "title_en": "Bulk-delete favorites by selection",
+        "es": "En Favoritos y Recientes puedes marcar varios con el checkbox. Al seleccionar, arriba aparecen seleccionar todos y la papelera; las papeleras de cada fila se ocultan. Ideal si cargaste una carpeta entera.",
+        "en": "In Favorites and Recent you can check several items. When you select any, the header switches to select-all and trash, and per-row trash icons hide. Handy after loading a whole folder."
+      }
+    ]
+  },
+  {
     "version": "1.3.1",
     "items": [
       {
