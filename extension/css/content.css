@@ -483,6 +483,35 @@
   font-weight: 500;
 }
 .wvs-lib-head-actions { display: flex; align-items: center; gap: 4px; }
+.wvs-lib-head-swap {
+  position: relative;
+  width: 60px;
+  height: 28px;
+  flex: 0 0 auto;
+}
+.wvs-lib-head-pair {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.wvs-lib-head-pair.wvs-pair-bulk {
+  opacity: 0;
+  transform: scale(0.72);
+  pointer-events: none;
+}
+.wvs-lib-head-actions.wvs-selecting .wvs-lib-head-pair.wvs-pair-upload {
+  opacity: 0;
+  transform: scale(0.72);
+  pointer-events: none;
+}
+.wvs-lib-head-actions.wvs-selecting .wvs-lib-head-pair.wvs-pair-bulk {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
 .wvs-lib-search input {
   background: var(--wvs-input);
   color: inherit;
@@ -501,20 +530,6 @@
 }
 .wvs-lib-search input { width: 100%; }
 .wvs-lib-search input::placeholder { color: var(--wvs-muted); }
-#wvs-lib-upload, #wvs-lib-folder, #wvs-lib-close {
-  cursor: pointer;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--wvs-icon);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-#wvs-lib-upload:hover, #wvs-lib-folder:hover, #wvs-lib-close:hover { background: var(--wvs-hover); }
 .wvs-lib-tabs {
   position: relative;
   display: flex;
@@ -577,9 +592,35 @@
   color: var(--wvs-text);
   transition: background .15s ease;
 }
+.wvs-lib-list.wvs-selectable .wvs-lib-row {
+  grid-template-columns: 24px 32px 1fr 28px 32px;
+}
 .wvs-lib-row:hover { background: var(--wvs-hover); }
+.wvs-lib-check {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1.5px solid var(--wvs-muted);
+  border-radius: 5px;
+  background: transparent;
+  cursor: pointer;
+  justify-self: center;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+.wvs-lib-check:hover { border-color: var(--wvs-accent); transform: scale(1.06); }
+.wvs-lib-check:checked {
+  background-color: var(--wvs-accent);
+  border-color: var(--wvs-accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23111b21' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.5 6.5 11.5 12.5 4.5'/%3E%3C/svg%3E");
+  background-size: 12px 12px;
+  background-position: center;
+  background-repeat: no-repeat;
+}
 .wvs-lib-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.2px; }
-.wvs-lib-play, .wvs-lib-star, .wvs-lib-del, .wvs-lib-send, #wvs-lib-close {
+.wvs-lib-play, .wvs-lib-star, .wvs-lib-del, .wvs-lib-send, #wvs-lib-close,
+#wvs-lib-upload, #wvs-lib-folder, #wvs-lib-select-all, #wvs-lib-bulk-del {
   cursor: pointer;
   border: 0;
   background: transparent;
@@ -589,12 +630,22 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 50%;
+  border-radius: 8px;
   padding: 0;
-  transition: background .15s ease, color .15s ease, transform .15s ease;
+  transition: background .15s ease, color .15s ease, transform .18s ease, opacity .18s ease;
 }
+.wvs-lib-list.wvs-selecting .wvs-lib-del {
+  opacity: 0;
+  transform: scale(0.6);
+  pointer-events: none;
+}
+#wvs-lib-select-all.on { color: var(--wvs-accent); }
+#wvs-lib-bulk-del { color: #e75a5a; }
 .wvs-lib-play svg, .wvs-lib-star svg, .wvs-lib-del svg, .wvs-lib-send svg { width: 18px; height: 18px; }
-.wvs-lib-play:hover, .wvs-lib-send:hover, .wvs-lib-star:hover, .wvs-lib-del:hover { background: var(--wvs-hover); }
+.wvs-lib-play:hover, .wvs-lib-send:hover, .wvs-lib-star:hover, .wvs-lib-del:hover,
+#wvs-lib-upload:hover, #wvs-lib-folder:hover, #wvs-lib-select-all:hover, #wvs-lib-bulk-del:hover {
+  background: var(--wvs-hover);
+}
 .wvs-lib-star.on { color: #facc15; }
 .wvs-lib-send { color: var(--wvs-accent); }
 .wvs-lib-play.wvs-playing { color: var(--wvs-accent); transform: scale(1.08); }
