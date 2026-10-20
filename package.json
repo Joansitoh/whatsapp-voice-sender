@@ -5,6 +5,7 @@
   "private": true,
   "scripts": {
     "build": "node build.js",
+    "store-assets": "node store-assets/render.js",
     "test": "node test/wvs-core.test.js"
   },
   "devDependencies": {

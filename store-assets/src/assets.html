@@ -1,0 +1,820 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Store assets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #070b0e;
+    --wa-chat: #0b141a;
+    --wa-head: #202c33;
+    --wa-in: #202c33;
+    --wa-out: #005c4b;
+    --wa-input: #2a3942;
+    --panel: #1d1f1f;
+    --inset: #161717;
+    --hover: rgba(255, 255, 255, .08);
+    --text: #e9edef;
+    --muted: #8696a0;
+    --icon: #aebac1;
+    --accent: #21c063;
+    --border: rgba(134, 150, 160, .15);
+    --tick: #53bdeb;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    width: var(--w);
+    height: var(--h);
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  svg { display: block; }
+
+  /* ---------- stage ---------- */
+  .stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background:
+      radial-gradient(900px 600px at 78% 40%, rgba(33, 192, 99, .16), transparent 60%),
+      radial-gradient(700px 500px at 0% 100%, rgba(33, 192, 99, .07), transparent 60%),
+      linear-gradient(160deg, #0c1318 0%, #070b0e 60%);
+  }
+  .stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: linear-gradient(90deg, transparent 0%, #000 45%, #000 100%);
+  }
+  .shot {
+    position: relative;
+    display: grid;
+    grid-template-columns: 470px 1fr;
+    align-items: center;
+    gap: 36px;
+    height: 100%;
+    padding: 0 56px 0 80px;
+  }
+  .copy { position: relative; z-index: 2; }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: rgba(33, 192, 99, .12);
+    border: 1px solid rgba(33, 192, 99, .3);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  h1 {
+    margin: 22px 0 18px;
+    font-size: 58px;
+    line-height: 1.04;
+    font-weight: 800;
+    letter-spacing: -.035em;
+  }
+  h1 em { font-style: normal; color: var(--accent); }
+  .lead {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.5;
+    color: #a9b6be;
+    max-width: 460px;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px 10px 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .04);
+    border: 1px solid rgba(255, 255, 255, .08);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .chip svg { width: 18px; height: 18px; color: var(--accent); }
+  .brand {
+    position: absolute;
+    left: 80px;
+    bottom: 40px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .brand img { width: 26px; height: 26px; }
+  .mock { position: relative; height: 100%; display: flex; align-items: center; justify-content: center; }
+
+  /* ---------- browser + WhatsApp-like chat ---------- */
+  .browser {
+    position: relative;
+    width: 640px;
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--wa-chat);
+    border: 1px solid rgba(255, 255, 255, .09);
+    box-shadow: 0 40px 90px rgba(0, 0, 0, .6), 0 0 0 1px rgba(0, 0, 0, .4);
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 14px;
+    background: #161d22;
+    border-bottom: 1px solid rgba(255, 255, 255, .06);
+  }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: #3a4750; }
+  .url {
+    margin-left: 14px;
+    flex: 1;
+    height: 24px;
+    border-radius: 8px;
+    background: #0e1418;
+    color: var(--muted);
+    font-size: 12.5px;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+  }
+  .chat-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 60px;
+    padding: 0 16px;
+    background: var(--wa-head);
+  }
+  .avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    color: #0b141a;
+    background: linear-gradient(135deg, #ffb86b, #ff6b9a);
+  }
+  .who b { display: block; font-size: 16px; font-weight: 500; }
+  .who span { font-size: 13px; color: var(--muted); }
+  .chat-body {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 20px 28px;
+    background:
+      radial-gradient(rgba(255, 255, 255, .025) 1px, transparent 1px) 0 0 / 18px 18px,
+      var(--wa-chat);
+  }
+  .day {
+    align-self: center;
+    margin: 4px 0 10px;
+    padding: 5px 12px;
+    border-radius: 8px;
+    background: #182229;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+  .msg {
+    position: relative;
+    max-width: 72%;
+    padding: 7px 10px 8px;
+    border-radius: 9px;
+    font-size: 15px;
+    line-height: 1.35;
+    background: var(--wa-in);
+    align-self: flex-start;
+    box-shadow: 0 1px .5px rgba(0, 0, 0, .3);
+  }
+  .msg.out { align-self: flex-end; background: var(--wa-out); }
+  .msg .meta {
+    float: right;
+    margin: 6px 0 -4px 12px;
+    font-size: 11px;
+    color: rgba(233, 237, 239, .6);
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .meta svg { width: 16px; height: 16px; color: var(--tick); }
+  .voice {
+    display: grid;
+    grid-template-columns: 34px 1fr;
+    align-items: center;
+    gap: 10px;
+    width: 300px;
+    padding: 4px 2px 0;
+  }
+  .voice .pbtn { width: 34px; height: 34px; color: #d1d7db; display: grid; place-items: center; }
+  .voice .pbtn svg { width: 30px; height: 30px; }
+  .vwave { display: flex; align-items: center; gap: 2px; height: 30px; }
+  .vwave i { display: block; width: 3px; border-radius: 2px; background: rgba(233, 237, 239, .45); }
+  .vwave i.on { background: #e9edef; }
+  .vfoot { display: flex; justify-content: space-between; margin: 2px 0 0 46px; font-size: 11px; color: rgba(233, 237, 239, .6); }
+  .vfoot .meta { float: none; margin: 0; }
+  .footer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 62px;
+    padding: 0 10px;
+    background: var(--wa-head);
+  }
+  .ico {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: var(--icon);
+    flex: 0 0 auto;
+  }
+  .ico svg { width: 24px; height: 24px; }
+  .input {
+    flex: 1;
+    height: 42px;
+    border-radius: 10px;
+    background: var(--wa-input);
+    color: var(--muted);
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+  }
+  .ours {
+    position: relative;
+    color: var(--accent);
+    background: rgba(33, 192, 99, .14);
+    box-shadow: 0 0 0 2px rgba(33, 192, 99, .55), 0 0 26px rgba(33, 192, 99, .45);
+  }
+  .ours::after {
+    content: "";
+    position: absolute;
+    inset: -9px;
+    border-radius: 50%;
+    border: 2px solid rgba(33, 192, 99, .35);
+  }
+
+  /* ---------- callouts ---------- */
+  .callout {
+    position: absolute;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: #f4f7f6;
+    color: #0b141a;
+    font-size: 15px;
+    font-weight: 700;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, .45);
+    white-space: nowrap;
+  }
+  .callout small { display: block; font-size: 12.5px; font-weight: 500; color: #54656f; }
+  .callout .em { font-size: 26px; line-height: 1; }
+  .callout .k {
+    display: inline-block;
+    min-width: 30px;
+    padding: 5px 9px;
+    border-radius: 7px;
+    background: #fff;
+    border: 1px solid #cfd8dc;
+    border-bottom-width: 3px;
+    font-size: 14px;
+    text-align: center;
+  }
+  .callout.tail::after {
+    content: "";
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    background: inherit;
+    transform: rotate(45deg);
+  }
+  .tail-down::after { right: 57px; bottom: -7px; }
+  .tail-left::after { left: -7px; top: calc(50% - 7px); }
+
+  /* ---------- extension UI: library ---------- */
+  .lib {
+    width: 360px;
+    border-radius: 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .6);
+    overflow: hidden;
+    font-size: 14.2px;
+  }
+  .lib-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .lib-head strong { font-size: 16px; font-weight: 500; }
+  .lib-acts { display: flex; gap: 4px; }
+  .sq { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--icon); }
+  .sq svg { width: 18px; height: 18px; }
+  .lib-search { padding: 8px 12px; }
+  .lib-search div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 8px;
+    background: var(--inset);
+    color: var(--text);
+  }
+  .lib-search svg { width: 18px; height: 18px; color: var(--muted); }
+  .caret { width: 2px; height: 18px; background: var(--accent); margin-left: -6px; }
+  .tabs { position: relative; display: flex; padding: 0 8px; border-bottom: 1px solid var(--border); }
+  .tabs span { flex: 1; text-align: center; padding: 8px 4px 10px; font-size: 13.4px; font-weight: 500; color: var(--muted); }
+  .tabs span.on { color: var(--accent); }
+  .tabs i { position: absolute; bottom: 0; left: 8px; width: calc((100% - 16px) / 3); height: 2px; border-radius: 2px 2px 0 0; background: var(--accent); }
+  .rows { padding: 4px 6px 10px; }
+  .row {
+    display: grid;
+    grid-template-columns: 32px 1fr 28px 32px;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 6px;
+    border-radius: 8px;
+  }
+  .row.hl { background: var(--hover); }
+  .row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .sq.play.on { color: var(--accent); }
+  .row .sq.star.on { color: #facc15; }
+  .row .sq.go { color: var(--accent); }
+
+  /* ---------- extension UI: trim dialog ---------- */
+  .trim {
+    width: 380px;
+    border-radius: 16px;
+    background: var(--panel);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .65);
+    overflow: hidden;
+    font-size: 14.2px;
+  }
+  .trim-head {
+    display: grid;
+    grid-template-columns: 40px 1fr 40px;
+    align-items: center;
+    min-height: 56px;
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+  }
+  .trim-head h2 { margin: 0; font-size: 16px; font-weight: 500; }
+  .trim-head p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+  .trim-body { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 8px; }
+  .wave { position: relative; height: 80px; border-radius: 10px; background: var(--inset); overflow: hidden; }
+  .wave svg { width: 100%; height: 100%; }
+  .info { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .badge { flex: 1; padding: 6px 10px; border-radius: 8px; background: var(--inset); color: var(--muted); font-size: 11px; text-align: center; line-height: 1.2; }
+  .badge b { display: block; margin-top: 2px; color: var(--accent); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .round { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; flex: 0 0 auto; }
+  .round svg { width: 16px; height: 16px; }
+  .round.playing { box-shadow: 0 0 0 6px rgba(33, 192, 99, .25); }
+  .dur { margin: 0; text-align: center; font-size: 12px; color: var(--muted); }
+  .vol { display: flex; align-items: center; gap: 8px; padding: 4px 2px 2px; color: var(--icon); }
+  .vol svg { width: 18px; height: 18px; }
+  .slider { position: relative; flex: 1; height: 4px; border-radius: 4px; background: var(--inset); }
+  .slider i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--accent); }
+  .slider b { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--accent); box-shadow: 0 1px 5px rgba(0, 0, 0, .4); }
+  .vol span { min-width: 38px; text-align: right; font-size: 12px; font-weight: 600; color: var(--text); }
+  .speed { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px; }
+  .speed > span { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .seg { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); flex: 1; max-width: 240px; padding: 3px; border-radius: 10px; background: var(--inset); }
+  .seg span { position: relative; z-index: 1; padding: 5px 0; text-align: center; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+  .seg span.on { color: #111b21; }
+  .seg i { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 5); border-radius: 8px; background: var(--accent); }
+  .fx { display: flex; flex-direction: column; border-radius: 12px; background: var(--inset); overflow: hidden; }
+  .fx div { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-top: 1px solid var(--border); }
+  .fx div:first-child { border-top: 0; }
+  .sw { position: relative; width: 40px; height: 22px; border-radius: 11px; background: #3b4a54; }
+  .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+  .sw.on { background: var(--accent); }
+  .sw.on::after { transform: translateX(18px); }
+  .send { width: 52px; height: 52px; margin: 4px auto 16px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; }
+  .send svg { width: 22px; height: 22px; }
+
+  .dim { position: absolute; inset: 0; background: rgba(0, 0, 0, .55); }
+  .drop {
+    position: absolute;
+    inset: 112px 22px 78px;
+    border-radius: 16px;
+    border: 2.5px dashed rgba(33, 192, 99, .8);
+    background: rgba(11, 20, 26, .82);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--text);
+    font-size: 19px;
+    font-weight: 600;
+  }
+  .drop .big { width: 64px; height: 64px; border-radius: 50%; background: rgba(33, 192, 99, .16); color: var(--accent); display: grid; place-items: center; }
+  .drop .big svg { width: 32px; height: 32px; }
+  .drop small { font-size: 14px; font-weight: 500; color: var(--muted); }
+  .file {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px 12px 12px;
+    border-radius: 14px;
+    background: #f4f7f6;
+    color: #0b141a;
+    box-shadow: 0 24px 50px rgba(0, 0, 0, .5);
+    font-weight: 700;
+    font-size: 15px;
+  }
+  .file small { display: block; font-weight: 500; font-size: 12.5px; color: #54656f; }
+  .file .fi { width: 40px; height: 40px; border-radius: 10px; background: var(--accent); color: #fff; display: grid; place-items: center; }
+  .file .fi svg { width: 22px; height: 22px; }
+  .cursor { position: absolute; width: 26px; height: 26px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)); }
+
+  /* ---------- marquee + tile ---------- */
+  .marquee { position: relative; display: grid; grid-template-columns: 640px 1fr; align-items: center; height: 100%; padding: 0 0 0 90px; }
+  .logo-row { display: flex; align-items: center; gap: 14px; font-size: 22px; font-weight: 700; }
+  .logo-row img { width: 52px; height: 52px; }
+  .logo-row small { display: block; font-size: 14px; font-weight: 500; color: var(--muted); }
+  .marquee h1 { font-size: 64px; margin: 26px 0 16px; }
+  .marquee .lead { font-size: 21px; max-width: 560px; }
+  .tile {
+    position: relative;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 34px;
+    background:
+      radial-gradient(320px 260px at 100% 0%, rgba(33, 192, 99, .35), transparent 70%),
+      linear-gradient(150deg, #0f1a20, #070b0e);
+  }
+  .tile img { width: 64px; height: 64px; }
+  .tile h2 { margin: 16px 0 6px; font-size: 34px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
+  .tile p { margin: 0; font-size: 17px; font-weight: 600; color: var(--accent); }
+  .tile small { position: absolute; left: 34px; bottom: 22px; font-size: 13px; color: var(--muted); }
+  .tile .wv { position: absolute; right: 26px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 5px; height: 120px; }
+  .tile .wv i { display: block; width: 6px; border-radius: 3px; background: linear-gradient(var(--accent), #128c4a); opacity: .9; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage"></div>
+<script>
+  const params = new URLSearchParams(location.search);
+  const id = params.get('a') || 'screenshot-1-send';
+  const lang = params.get('lang') === 'es' ? 'es' : 'en';
+  const ICON = '../../extension/icons/icon128.png';
+
+  const SIZES = {
+    'screenshot-1-send': [1280, 800],
+    'screenshot-2-library': [1280, 800],
+    'screenshot-3-trim': [1280, 800],
+    'screenshot-4-effects': [1280, 800],
+    'screenshot-5-files': [1280, 800],
+    'marquee-1400x560': [1400, 560],
+    'promo-tile-440x280': [440, 280],
+  };
+
+  const P = {
+    play: 'M8 5v14l11-7z',
+    pause: 'M6 19h4V5H6v14zm8-14v14h4V5h-4z',
+    send: 'M5.4 19.43c-.33.13-.65.1-.95-.1-.3-.19-.45-.47-.45-.84V14l8-2-8-2V5.5c0-.37.15-.65.45-.84.3-.19.62-.22.95-.09L20.8 11.08c.42.18.63.49.63.92s-.21.74-.63.92z',
+    close: 'M12 13.4 7.1 18.3a.97.97 0 0 1-1.4 0 .97.97 0 0 1 0-1.4L10.6 12 5.7 7.1a.97.97 0 0 1 0-1.4.97.97 0 0 1 1.4 0L12 10.6l4.9-4.9a.97.97 0 0 1 1.4 0 .97.97 0 0 1 0 1.4L13.4 12l4.9 4.9a.97.97 0 0 1 0 1.4.97.97 0 0 1-1.4 0z',
+    star: 'M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z',
+    upload: 'M11 16V7.85l-2.6 2.6L7 9l5-5 5 5-1.4 1.45-2.6-2.6V16zm-7 4v-2h16v2z',
+    folder: 'M4 20q-.825 0-1.412-.587T2 18V6q0-.825.588-1.412T4 4h6l2 2h8q.825 0 1.413.588T22 8v10q0 .825-.587 1.413T20 20z',
+    search: 'M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14',
+    plus: 'M11 13H5v-2h6V5h2v6h6v2h-6v6h-2z',
+    mic: 'M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3m5.3-3a5.3 5.3 0 0 1-10.6 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z',
+    ours: 'M19.946 1.677a1 1 0 0 0-1.893 0l-.129.378a3 3 0 0 1-1.87 1.87l-.377.129a1 1 0 0 0 0 1.892l.378.13a3 3 0 0 1 1.87 1.869l.128.378a1 1 0 0 0 1.893 0l.13-.378a3 3 0 0 1 1.869-1.87l.378-.129a1 1 0 0 0 0-1.892l-.378-.13a3 3 0 0 1-1.87-1.869zM18.196 5q.448-.355.804-.804q.355.448.804.804a5 5 0 0 0-.804.804A5 5 0 0 0 18.196 5M12 2a5 5 0 0 0-5 5v5a5 5 0 0 0 10 0v-2a1 1 0 1 0-2 0v2a3 3 0 0 1-6 0V7a3 3 0 0 1 3.75-2.906a1 1 0 1 0 .5-1.936A5 5 0 0 0 12 2m1 17.938a8.004 8.004 0 0 0 6.919-6.796a1 1 0 0 0-1.98-.284a6.002 6.002 0 0 1-11.878 0a1 1 0 0 0-1.98.284A8.004 8.004 0 0 0 11 19.938V21a1 1 0 1 0 2 0z',
+    ticks: 'M18 7l-1.41-1.41-6.34 6.34 1.41 1.41zm4.24-1.41L11.66 16.17 7.48 12l-1.41 1.41L11.66 19l12-12zM.41 13.41 6 19l1.41-1.41L1.83 12z',
+    check: 'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+    note: 'M12 3v10.55A4 4 0 1 0 14 17V7h4V3z',
+  };
+  const svg = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="currentColor" ${extra}><path d="${d}"/></svg>`;
+  const EMOJI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.6 4.6 0 0 0 7 0"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg>';
+  const VOLUME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
+  const CURSOR = '<svg class="cursor" viewBox="0 0 24 24"><path d="M5 2.5v17.2l4.6-4.3 3 6.6 3-1.4-3-6.4h6.2z" fill="#fff" stroke="#0b141a" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+
+  // Deterministic pseudo-random so every render is identical.
+  const rand = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+  const T = {
+    en: {
+      url: 'web.whatsapp.com',
+      contact: 'Marta', online: 'online', today: 'TODAY', typeMsg: 'Type a message',
+      m1: 'Did you see the match last night? 😂', m3: 'HAHAHA how did you send that??', m4: 'I need that sound 🙏',
+      ui: {
+        lib: 'Sound library', search: 'Search sounds', trend: 'Trending', fav: 'Favorites', recent: 'Recent',
+        trim: 'Trim audio', start: 'Start', end: 'End', sel: 'Selection', tot: 'Total', vol: 'Volume',
+        speed: 'Speed & pitch', norm: 'Normalize volume', fin: 'Fade in', fout: 'Fade out', sil: 'Trim silence',
+      },
+      shots: {
+        'screenshot-1-send': {
+          tag: 'Voice notes', h: 'Send any audio as a <em>real voice note</em>',
+          p: 'Pick an MP3, a meme sound or your own recording. It lands in the chat exactly like a voice note you just recorded.',
+          chips: ['Native voice notes', 'Any chat or group', 'No account needed'],
+          call: ['New button', 'Your sounds, next to the mic'],
+        },
+        'screenshot-2-library': {
+          tag: 'Sound library', h: 'Your meme soundboard, <em>inside the chat</em>',
+          p: 'Search trending sounds, preview them, star your favorites and resend recents in one click.',
+          chips: ['Trending', 'Favorites', 'Recents'],
+        },
+        'screenshot-3-trim': {
+          tag: 'Editor', h: 'Trim it to the <em>perfect second</em>',
+          p: 'Drag the handles, zoom with the mouse wheel and preview with the spacebar. Silence at the edges is trimmed for you.',
+          chips: ['Live waveform', 'Zoom & pan', 'Auto silence trim'],
+        },
+        'screenshot-4-effects': {
+          tag: 'New in 1.4', h: 'Chipmunk voice? <em>Deep voice?</em>',
+          p: 'Change speed and pitch from 0.75× to 2×, boost the volume up to 200% and smooth it with fades. What you hear is what gets sent.',
+          chips: ['Speed & pitch', 'Volume up to 200%', 'Normalize & fades'],
+          c1: ['Chipmunk', '2× speed, higher pitch'], c2: ['Deep voice', '0.75× speed, lower pitch'],
+        },
+        'screenshot-5-files': {
+          tag: 'Your audio', h: 'Drop it, paste it, <em>send it</em>',
+          p: 'Drag a file into any chat, paste it, or upload a whole folder to Favorites. Your audio never leaves your device.',
+          chips: ['Drag & drop', 'Folder upload', '100% local'],
+          drop: 'Drop to trim and send', dropSub: 'MP3 · WAV · OGG · M4A · FLAC', file: 'birthday_aunt.m4a',
+          kb: 'Open the library anywhere',
+        },
+      },
+      marquee: { kicker: 'for WhatsApp Web', h: 'Any audio.<br><em>As a voice note.</em>', p: 'Sound library, trim editor, speed & pitch — right inside your chats.' },
+      tile: { h: 'Voice Sender', p: 'Audio → voice notes', s: 'for WhatsApp Web' },
+    },
+    es: {
+      url: 'web.whatsapp.com',
+      contact: 'Marta', online: 'en línea', today: 'HOY', typeMsg: 'Escribe un mensaje',
+      m1: '¿Viste el partido de anoche? 😂', m3: 'JAJAJA ¿cómo has mandado eso?', m4: 'Necesito ese sonido 🙏',
+      ui: {
+        lib: 'Biblioteca de sonidos', search: 'Buscar sonidos', trend: 'Tendencias', fav: 'Favoritos', recent: 'Recientes',
+        trim: 'Recortar audio', start: 'Inicio', end: 'Fin', sel: 'Selección', tot: 'Total', vol: 'Volumen',
+        speed: 'Velocidad y tono', norm: 'Normalizar volumen', fin: 'Entrada suave', fout: 'Salida suave', sil: 'Recortar silencio',
+      },
+      shots: {
+        'screenshot-1-send': {
+          tag: 'Notas de voz', h: 'Envía cualquier audio como <em>nota de voz</em>',
+          p: 'Elige un MP3, un sonido meme o tu propia grabación. Llega al chat igual que una nota de voz grabada al momento.',
+          chips: ['Notas de voz nativas', 'Cualquier chat o grupo', 'Sin cuentas'],
+          call: ['Botón nuevo', 'Tus sonidos, junto al micro'],
+        },
+        'screenshot-2-library': {
+          tag: 'Biblioteca', h: 'Tu botonera de memes, <em>dentro del chat</em>',
+          p: 'Busca sonidos en tendencia, escúchalos antes, marca favoritos y reenvía los recientes con un clic.',
+          chips: ['Tendencias', 'Favoritos', 'Recientes'],
+        },
+        'screenshot-3-trim': {
+          tag: 'Editor', h: 'Recórtalo al <em>segundo exacto</em>',
+          p: 'Arrastra los bordes, haz zoom con la rueda y escucha con la barra espaciadora. El silencio de los extremos se recorta solo.',
+          chips: ['Onda en vivo', 'Zoom y desplazamiento', 'Recorte de silencio'],
+        },
+        'screenshot-4-effects': {
+          tag: 'Nuevo en 1.4', h: '¿Voz de ardilla? <em>¿Voz grave?</em>',
+          p: 'Cambia velocidad y tono de 0.75× a 2×, sube el volumen hasta 200% y suavízalo con fades. Lo que oyes es lo que se envía.',
+          chips: ['Velocidad y tono', 'Volumen hasta 200%', 'Normalizar y fades'],
+          c1: ['Voz de ardilla', '2× velocidad, tono agudo'], c2: ['Voz grave', '0.75× velocidad, tono grave'],
+        },
+        'screenshot-5-files': {
+          tag: 'Tus audios', h: 'Arrástralo, pégalo, <em>envíalo</em>',
+          p: 'Arrastra un archivo a cualquier chat, pégalo o sube una carpeta entera a Favoritos. Tus audios no salen de tu dispositivo.',
+          chips: ['Arrastrar y soltar', 'Subir carpetas', '100% local'],
+          drop: 'Suelta para recortar y enviar', dropSub: 'MP3 · WAV · OGG · M4A · FLAC', file: 'cumple_tia.m4a',
+          kb: 'Abre la biblioteca desde cualquier sitio',
+        },
+      },
+      marquee: { kicker: 'para WhatsApp Web', h: 'Cualquier audio.<br><em>Como nota de voz.</em>', p: 'Biblioteca de sonidos, editor de recorte, velocidad y tono — dentro de tus chats.' },
+      tile: { h: 'Voice Sender', p: 'Audio → notas de voz', s: 'para WhatsApp Web' },
+    },
+  }[lang];
+  const U = T.ui;
+
+  // ---------- building blocks ----------
+  const copyBlock = (c) => `
+    <div class="copy">
+      <span class="tag">${c.tag}</span>
+      <h1>${c.h}</h1>
+      <p class="lead">${c.p}</p>
+      <div class="chips">${c.chips.map((x) => `<span class="chip">${svg(P.check)}${x}</span>`).join('')}</div>
+    </div>`;
+
+  const brand = `<div class="brand"><img src="${ICON}" alt="">Voice Sender</div>`;
+
+  const voiceBubble = (dur, time, seed = 7, progress = 0) => {
+    const r = rand(seed);
+    const bars = Array.from({ length: 44 }, (_, i) => {
+      const env = Math.sin((i / 43) * Math.PI) * .7 + .3;
+      const h = Math.max(4, Math.round((r() * .8 + .2) * env * 28));
+      return `<i class="${i / 44 < progress ? 'on' : ''}" style="height:${h}px"></i>`;
+    }).join('');
+    return `
+      <div class="msg out">
+        <div class="voice"><span class="pbtn">${svg(P.play)}</span><div class="vwave">${bars}</div></div>
+        <div class="vfoot"><span>${dur}</span><span class="meta">${time} ${svg(P.ticks)}</span></div>
+      </div>`;
+  };
+
+  const msg = (text, time, out = false) => `
+    <div class="msg${out ? ' out' : ''}">${text}<span class="meta">${time}${out ? ' ' + svg(P.ticks) : ''}</span></div>`;
+
+  const chatWindow = ({ body, height = 600, width = 600, extra = '', footer = true }) => `
+    <div class="browser" style="width:${width}px">
+      <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">${T.url}</span></div>
+      <div class="chat-head"><span class="avatar">M</span><span class="who"><b>${T.contact}</b><span>${T.online}</span></span></div>
+      <div class="chat-body" style="height:${height - 40 - 60 - (footer ? 62 : 0)}px">${body}</div>
+      ${footer ? `
+      <div class="footer">
+        <span class="ico">${svg(P.plus)}</span>
+        <span class="ico">${EMOJI}</span>
+        <span class="input">${T.typeMsg}</span>
+        <span class="ico ours" id="ours">${svg(P.ours)}</span>
+        <span class="ico">${svg(P.mic)}</span>
+      </div>` : ''}
+      ${extra}
+    </div>`;
+
+  const conversation = () => `
+    <span class="day">${T.today}</span>
+    ${msg(T.m1, '21:02')}
+    ${voiceBubble('0:07', '21:04', 11, .42)}
+    ${msg(T.m3, '21:04')}
+    ${msg(T.m4, '21:05')}
+    ${voiceBubble('0:03', '21:05', 29)}`;
+
+  const library = ({ tab = 0, query = '', rows }) => `
+    <div class="lib">
+      <div class="lib-head">
+        <strong>${U.lib}</strong>
+        <div class="lib-acts"><span class="sq">${svg(P.upload)}</span><span class="sq">${svg(P.folder)}</span><span class="sq">${svg(P.close)}</span></div>
+      </div>
+      <div class="lib-search"><div>${svg(P.search)}${query ? `<span>${query}</span><span class="caret"></span>` : `<span style="color:var(--muted)">${U.search}</span>`}</div></div>
+      <div class="tabs">
+        <span class="${tab === 0 ? 'on' : ''}">${U.trend}</span><span class="${tab === 1 ? 'on' : ''}">${U.fav}</span><span class="${tab === 2 ? 'on' : ''}">${U.recent}</span>
+        <i style="transform:translateX(${tab * 100}%)"></i>
+      </div>
+      <div class="rows">${rows.map(([name, star, playing, hl]) => `
+        <div class="row${hl ? ' hl' : ''}">
+          <span class="sq play${playing ? ' on' : ''}">${svg(playing ? P.pause : P.play)}</span>
+          <span class="name">${name}</span>
+          <span class="sq star${star ? ' on' : ''}">${svg(P.star)}</span>
+          <span class="sq go">${svg(P.send)}</span>
+        </div>`).join('')}</div>
+    </div>`;
+
+  const waveSvg = ({ s = .14, e = .82, seed = 3, playhead = null }) => {
+    const W = 348, H = 80, n = 116, mid = H / 2;
+    const r = rand(seed);
+    let bars = '';
+    for (let i = 0; i < n; i++) {
+      const f = i / n;
+      const env = Math.pow(Math.sin(Math.min(1, Math.max(0, (f - .08) / .84)) * Math.PI), .6);
+      const amp = (r() * .75 + .25) * env * (f < .1 || f > .9 ? .15 : 1);
+      const h = Math.max(2, amp * (H - 14));
+      const inside = f >= s && f <= e;
+      bars += `<rect x="${(f * W).toFixed(1)}" y="${(mid - h / 2).toFixed(1)}" width="2" height="${h.toFixed(1)}" rx="1" fill="${inside ? '#21c063' : '#161717'}" opacity="${inside ? 1 : .55}" style="${inside ? '' : 'fill:#4a5a63'}"/>`;
+    }
+    const sx = s * W, ex = e * W;
+    const handle = (x) => `<rect x="${x - 1}" y="0" width="2" height="${H}" fill="rgba(255,255,255,.2)"/><rect x="${x - 3}" y="${mid - 12}" width="6" height="24" rx="3" fill="#fff"/>`;
+    const ph = playhead == null ? '' : `<rect x="${playhead * W - 1}" y="0" width="2" height="${H}" fill="#e9edef"/>`;
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${bars}
+      <rect x="0" y="0" width="${sx}" height="${H}" fill="rgba(0,0,0,.4)"/><rect x="${ex}" y="0" width="${W - ex}" height="${H}" fill="rgba(0,0,0,.4)"/>
+      ${handle(sx)}${handle(ex)}${ph}</svg>`;
+  };
+
+  const trimDialog = ({ file, rate = 1, vol = 140, playing = false, playhead = null, fx = [true, true, true, true] }) => {
+    const rates = [0.75, 1, 1.25, 1.5, 2];
+    const ri = rates.indexOf(rate);
+    const sel = 5.8 / rate;
+    const fmt = (s) => `0:${s.toFixed(1).padStart(4, '0')}`;
+    return `
+    <div class="trim">
+      <div class="trim-head">
+        <span class="ico">${svg(P.close)}</span>
+        <div><h2>${U.trim}</h2><p>${file}</p></div>
+      </div>
+      <div class="trim-body">
+        <div class="wave">${waveSvg({ playhead })}</div>
+        <div class="info">
+          <span class="badge">${U.start}<b>0:00.9</b></span>
+          <span class="round${playing ? ' playing' : ''}">${svg(playing ? P.pause : P.play)}</span>
+          <span class="badge">${U.end}<b>0:06.7</b></span>
+        </div>
+        <p class="dur">${U.sel}: ${fmt(sel)} · ${U.tot}: 0:08.0</p>
+        <div class="vol">${VOLUME}<div class="slider"><i style="width:${(vol - 10) / 190 * 100}%"></i><b style="left:${(vol - 10) / 190 * 100}%"></b></div><span>${vol}%</span></div>
+        <div class="speed"><span>${U.speed}</span>
+          <div class="seg">${rates.map((x, i) => `<span class="${i === ri ? 'on' : ''}">${x}×</span>`).join('')}<i style="transform:translateX(${ri * 100}%)"></i></div>
+        </div>
+        <div class="fx">${[U.norm, U.fin, U.fout, U.sil].map((x, i) => `<div><span>${x}</span><i class="sw${fx[i] ? ' on' : ''}"></i></div>`).join('')}</div>
+      </div>
+      <div class="send">${svg(P.send)}</div>
+    </div>`;
+  };
+
+  const shot = (copy, mock) => `<div class="shot">${copyBlock(copy)}<div class="mock">${mock}</div></div>${brand}`;
+
+  // ---------- scenes ----------
+  const scenes = {
+    'screenshot-1-send': () => {
+      const c = T.shots[id];
+      return shot(c, `
+        <div style="position:relative">
+          ${chatWindow({ body: conversation() })}
+          <div class="callout tail tail-down" style="right:12px;bottom:84px">
+            <span class="em">✨</span><span>${c.call[0]}<small>${c.call[1]}</small></span>
+          </div>
+        </div>`);
+    },
+    'screenshot-2-library': () => {
+      const c = T.shots[id];
+      const rows = [
+        ['Vine boom', true, true, true], ['Bruh', true], ['Emotional damage'], ['Metal pipe', true],
+        ['Sad trombone'], ['Among Us reveal'], ['Anime wow'], ['Windows XP error'],
+      ];
+      return shot(c, `
+        <div style="position:relative">
+          ${chatWindow({ body: conversation() })}
+          <div style="position:absolute;right:58px;bottom:72px">${library({ rows })}</div>
+        </div>`);
+    },
+    'screenshot-3-trim': () => {
+      const c = T.shots[id];
+      return shot(c, `
+        <div style="position:relative">
+          ${chatWindow({ body: conversation(), extra: '<div class="dim"></div>' })}
+          <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)">${trimDialog({ file: 'goal_commentary.mp3', playing: true, playhead: .46 })}</div>
+        </div>`);
+    },
+    'screenshot-4-effects': () => {
+      const c = T.shots[id];
+      return shot(c, `
+        <div style="position:relative">
+          ${trimDialog({ file: lang === 'es' ? 'audio_jefe.ogg' : 'boss_voice.ogg', rate: 2, vol: 160 })}
+          <div class="callout tail tail-left" style="left:calc(100% + 22px);top:258px"><span class="em">🐿️</span><span>${c.c1[0]}<small>${c.c1[1]}</small></span></div>
+          <div class="callout tail tail-left" style="left:calc(100% + 22px);top:340px"><span class="em">🐻</span><span>${c.c2[0]}<small>${c.c2[1]}</small></span></div>
+        </div>`).replace('class="mock"', 'class="mock" style="justify-content:flex-start"');
+    },
+    'screenshot-5-files': () => {
+      const c = T.shots[id];
+      const drop = `<div class="drop"><span class="big">${svg(P.note)}</span>${c.drop}<small>${c.dropSub}</small></div>`;
+      return shot(c, `
+        <div style="position:relative">
+          ${chatWindow({ body: conversation(), extra: drop })}
+          <div class="file" style="left:110px;top:458px;transform:rotate(-4deg)"><span class="fi">${svg(P.note)}</span><span>${c.file}<small>0:12 · 184 KB</small></span></div>
+          <div style="position:absolute;left:300px;top:506px">${CURSOR}</div>
+          <div class="callout" style="right:-24px;top:58px;flex-direction:column;align-items:flex-start;gap:8px">
+            <span><span class="k">Alt</span> + <span class="k">Shift</span> + <span class="k">V</span></span>
+            <small>${c.kb}</small>
+          </div>
+        </div>`);
+    },
+    'marquee-1400x560': () => {
+      const m = T.marquee;
+      return `
+        <div class="marquee">
+          <div class="copy">
+            <div class="logo-row"><img src="${ICON}" alt=""><span>Voice Sender<small>${m.kicker}</small></span></div>
+            <h1>${m.h}</h1>
+            <p class="lead">${m.p}</p>
+          </div>
+          <div class="mock" style="justify-content:flex-start">
+            <div style="position:relative;transform:translateY(120px)">
+              ${chatWindow({ body: conversation(), height: 560, width: 620 })}
+              <div style="position:absolute;right:24px;top:-24px;transform:rotate(2deg)">${library({ rows: [['Vine boom', true, true, true], ['Bruh', true], ['Emotional damage'], ['Metal pipe', true], ['Sad trombone']] })}</div>
+            </div>
+          </div>
+        </div>`;
+    },
+    'promo-tile-440x280': () => {
+      const tl = T.tile;
+      const r = rand(5);
+      const bars = Array.from({ length: 9 }, (_, i) => `<i style="height:${Math.round((Math.sin((i / 8) * Math.PI) * .7 + .3) * (60 + r() * 60))}px"></i>`).join('');
+      return `<div class="tile"><img src="${ICON}" alt=""><h2>${tl.h}</h2><p>${tl.p}</p><small>${tl.s}</small><div class="wv">${bars}</div></div>`;
+    },
+  };
+
+  const [w, h] = SIZES[id] || SIZES['screenshot-1-send'];
+  document.documentElement.style.setProperty('--w', `${w}px`);
+  document.documentElement.style.setProperty('--h', `${h}px`);
+  document.documentElement.lang = lang;
+  document.getElementById('stage').innerHTML = (scenes[id] || scenes['screenshot-1-send'])();
+</script>
+</body>
+</html>
