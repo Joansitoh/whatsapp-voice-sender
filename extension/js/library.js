@@ -2,14 +2,40 @@
   'use strict';
 
   const ask = (msg) => new Promise((resolve) => {
-    chrome.runtime.sendMessage(msg, (res) => resolve(res || { error: chrome.runtime.lastError?.message }));
+    try {
+      chrome.runtime.sendMessage(msg, (res) => resolve(res || { error: chrome.runtime.lastError?.message }));
+    } catch {
+      resolve({ error: window.wvs.t('err_reload') });
+    }
   });
+
+  // Library lists hold metadata only; each uploaded clip lives under its own key so
+  // saving a list never rewrites (or duplicates) megabytes of audio.
+  const MAX_FAV = 80;
+  const MAX_RECENT = 30;
+  const audioKey = (id) => `audio:${id}`;
+  const stripAudio = ({ audioData, ...meta }) => meta;
+  const localIds = (lib) => new Set([...lib.favorites, ...lib.recents].filter((x) => x.local).map((x) => x.id));
+
+  const loadLib = async () => {
+    const { favorites = [], recents = [] } = await chrome.storage.local.get(['favorites', 'recents']);
+    const moved = {};
+    for (const item of [...favorites, ...recents]) {
+      if (item.audioData) moved[audioKey(item.id)] = { audioData: item.audioData, mimeType: item.mimeType };
+    }
+    const lib = { favorites: favorites.map(stripAudio), recents: recents.map(stripAudio) };
+    if (Object.keys(moved).length) await chrome.storage.local.set({ ...moved, ...lib });
+    return lib;
+  };
+
+  let closeActive = null;
 
   window.wvs.toast = (message, kind = 'info') => {
     document.getElementById('wvs-toast')?.remove();
     const el = document.createElement('div');
     el.id = 'wvs-toast';
     el.className = `wvs-toast wvs-${kind}`;
+    el.setAttribute('role', kind === 'err' ? 'alert' : 'status');
     el.textContent = message;
     (document.getElementById('app') || document.body).appendChild(el);
     setTimeout(() => el.classList.add('wvs-show'), 20);
@@ -21,6 +47,8 @@
 
   window.wvs.openLibrary = async () => {
     const { t, handleShowTrimDialog } = window.wvs;
+    if (window.wvs.alive && !window.wvs.alive()) return window.wvs.toast(t('err_reload'), 'err');
+    closeActive?.(true);
     document.getElementById('wvs-lib-overlay')?.remove();
     const overlay = document.createElement('div');
     overlay.id = 'wvs-lib-overlay';
@@ -67,8 +95,8 @@
     const place = () => {
       const panel = overlay.querySelector('#wvs-lib');
       const anchor = document.getElementById('wvs-btn-wrap') || window.wvs.findFooter?.();
-      const r = anchor?.getBoundingClientRect?.();
-      if (!panel || !r) return;
+      if (!panel) return;
+      const r = anchor?.getBoundingClientRect?.() || { right: window.innerWidth - 16, top: window.innerHeight - 72 };
       const width = Math.min(360, window.innerWidth - 16);
       panel.style.width = `${width}px`;
       panel.style.left = 'auto';
@@ -91,14 +119,32 @@
     const bulkDel = overlay.querySelector('#wvs-lib-bulk-del');
     const q = overlay.querySelector('#wvs-lib-q');
     const blobs = [];
-    const close = () => {
+    let debounce;
+    let trendSeq = 0;
+    let previewSeq = 0;
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      const confirmBox = overlay.querySelector('#wvs-lib-confirm');
+      if (confirmBox) confirmBox.querySelector('[data-no]')?.click();
+      else close();
+    };
+    const close = (instant = false) => {
+      if (closeActive !== close) return;
+      closeActive = null;
+      clearTimeout(debounce);
       overlay.classList.add('wvs-closing');
       window.removeEventListener('resize', place);
+      window.removeEventListener('keydown', onKey, true);
       document.getElementById('wvs-lib-audio')?.pause();
       blobs.forEach((url) => URL.revokeObjectURL(url));
-      setTimeout(() => overlay.remove(), 160);
+      if (instant) overlay.remove();
+      else setTimeout(() => overlay.remove(), 160);
     };
-    overlay.querySelector('#wvs-lib-close').onclick = close;
+    closeActive = close;
+    window.addEventListener('keydown', onKey, true);
+    overlay.querySelector('#wvs-lib-close').onclick = () => close();
     overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
 
     const escape = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -134,7 +180,21 @@
       box.addEventListener('click', (e) => { if (e.target === box) done(false); });
     });
     const isFav = (id) => lib.favorites.some((x) => x.id === id);
-    const saveLib = () => ask({ type: 'wvs_library_set', favorites: lib.favorites, recents: lib.recents });
+    let stored = new Set();
+    const saveLib = async () => {
+      lib.favorites = lib.favorites.slice(0, MAX_FAV);
+      lib.recents = lib.recents.slice(0, MAX_RECENT);
+      const keep = localIds(lib);
+      const orphans = [...stored].filter((id) => !keep.has(id)).map(audioKey);
+      try {
+        await chrome.storage.local.set({ favorites: lib.favorites, recents: lib.recents });
+        if (orphans.length) await chrome.storage.local.remove(orphans);
+        stored = keep;
+        return { ok: true };
+      } catch (err) {
+        return { error: err.message };
+      }
+    };
     const canSelect = () => tab === 'fav' || tab === 'recent';
     const syncBulk = () => {
       const selecting = canSelect() && selected.size > 0;
@@ -157,8 +217,13 @@
       ids.forEach((id) => selected.delete(id));
     };
     const loadAudio = async (item) => {
-      if (item.audioData) return { audioData: item.audioData, mimeType: item.mimeType || 'audio/mpeg' };
-      return ask({ type: 'wvs_download', url: item.mp3 });
+      if (!item.local) return ask({ type: 'wvs_download', url: item.mp3 });
+      try {
+        const key = audioKey(item.id);
+        const { [key]: clip } = await chrome.storage.local.get(key);
+        if (clip?.audioData) return { audioData: clip.audioData, mimeType: clip.mimeType || item.mimeType || 'audio/mpeg' };
+      } catch {}
+      return { error: t('toast_download_fail') };
     };
 
     const goFav = () => {
@@ -171,26 +236,38 @@
     btnUpload.onclick = () => overlay.querySelector('#wvs-lib-file').click();
     btnFolder.onclick = () => overlay.querySelector('#wvs-lib-dir').click();
     const ingestFiles = async (fileList) => {
-      const files = [...(fileList || [])].filter((f) => window.wvs.isAudioUploadFile(f));
+      const all = [...(fileList || [])];
+      const room = MAX_FAV - lib.favorites.length;
+      if (room <= 0) return window.wvs.toast(t('lib_full'), 'err');
+      const files = all.filter((f) => window.wvs.isAudioUploadFile(f)).slice(0, room);
       if (!files.length) return window.wvs.toast(t('toast_upload_fail'), 'err');
+      btnUpload.classList.add('wvs-busy');
+      btnFolder.classList.add('wvs-busy');
       const now = Date.now();
       const added = [];
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        const audioData = await window.wvs.blobToBase64(file);
-        const base = String(file.name || '').replace(/^.*[\\/]/, '');
-        added.push({
-          id: `local-${now}-${i}`,
-          title: base.replace(/\.[^.]+$/, '') || base,
-          mimeType: file.type || 'audio/mpeg',
-          audioData,
-          local: true,
-          addedAt: now,
-        });
+      try {
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          const id = `local-${now}-${i}`;
+          const mimeType = file.type || 'audio/mpeg';
+          await chrome.storage.local.set({ [audioKey(id)]: { audioData: await window.wvs.blobToBase64(file), mimeType } });
+          const base = String(file.name || '').replace(/^.*[\\/]/, '');
+          added.push({ id, title: base.replace(/\.[^.]+$/, '') || base, mimeType, local: true, addedAt: now });
+        }
+      } catch (err) {
+        window.wvs.toast(err.message, 'err');
+      } finally {
+        btnUpload.classList.remove('wvs-busy');
+        btnFolder.classList.remove('wvs-busy');
       }
-      lib.favorites = [...added, ...lib.favorites].slice(0, 80);
+      if (!added.length) return;
+      // Track the new clips so a later delete prunes their audio keys.
+      added.forEach((x) => stored.add(x.id));
+      lib.favorites = [...added, ...lib.favorites];
       const saved = await saveLib();
       if (saved?.error) return window.wvs.toast(saved.error, 'err');
+      const skipped = all.length - added.length;
+      if (skipped > 0) window.wvs.toast(t('lib_skipped').replace('__N__', String(skipped)));
       goFav();
     };
     overlay.querySelector('#wvs-lib-file').onchange = async ({ target }) => {
@@ -209,7 +286,7 @@
       window.wvs.toast(t('toast_downloading'));
       const res = await loadAudio(item);
       if (res.error || !res.audioData) return window.wvs.toast(res.error || t('toast_download_fail'), 'err');
-      lib.recents = [{ ...item, sentAt: Date.now() }, ...lib.recents.filter((x) => x.id !== item.id)].slice(0, 30);
+      lib.recents = [{ ...stripAudio(item), sentAt: Date.now() }, ...lib.recents.filter((x) => x.id !== item.id)];
       await saveLib();
       await handleShowTrimDialog({ name: item.title, type: res.mimeType }, res.audioData);
     };
@@ -282,9 +359,10 @@
               return;
             }
             if (btn.dataset.act === 'fav') {
+              if (!isFav(item.id) && lib.favorites.length >= MAX_FAV) return window.wvs.toast(t('lib_full'), 'err');
               lib.favorites = isFav(item.id)
                 ? lib.favorites.filter((x) => x.id !== item.id)
-                : [{ ...item, addedAt: Date.now() }, ...lib.favorites].slice(0, 80);
+                : [{ ...stripAudio(item), addedAt: Date.now() }, ...lib.favorites];
               await saveLib();
               render();
               return;
@@ -295,9 +373,14 @@
             prev?.pause();
             prev?.remove();
             overlay.querySelectorAll('.wvs-lib-play').forEach((b) => b.classList.remove('wvs-playing'));
-            if (wasThis) return;
+            if (wasThis) {
+              previewSeq++;
+              return;
+            }
             btn.classList.add('wvs-playing');
+            const seq = ++previewSeq;
             const res = await loadAudio(item);
+            if (seq !== previewSeq || !overlay.isConnected) return;
             if (res.error || !res.audioData) {
               btn.classList.remove('wvs-playing');
               return window.wvs.toast(res.error || t('toast_download_fail'), 'err');
@@ -315,9 +398,11 @@
     };
 
     const loadTrend = async () => {
+      const seq = ++trendSeq;
       list.textContent = t('lib_loading');
       bumpList();
       const res = await ask({ type: 'wvs_catalog', query: q.value });
+      if (seq !== trendSeq || tab !== 'trend') return;
       if (res.error) { list.textContent = res.error; return; }
       items = res.items || [];
       render(true);
@@ -354,7 +439,6 @@
         tab === 'trend' ? loadTrend() : render(true);
       };
     });
-    let debounce;
     q.addEventListener('input', () => {
       clearTimeout(debounce);
       debounce = setTimeout(() => {
@@ -363,9 +447,13 @@
       }, 280);
     });
 
-    const stored = await ask({ type: 'wvs_library_get' });
-    lib.favorites = stored.favorites || [];
-    lib.recents = stored.recents || [];
+    q.focus();
+    try {
+      lib = await loadLib();
+    } catch (err) {
+      window.wvs.toast(err.message, 'err');
+    }
+    stored = localIds(lib);
     await loadTrend();
   };
 })();

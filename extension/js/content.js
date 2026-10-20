@@ -4,29 +4,23 @@
   const {
     LOG, t, sleep, blobToBase64, waitForElement, triggerClick,
     findMicButton, findVoiceCluster, findCancelButton, findPauseStopButton,
-    findRecordingSendButton, findRecordingBar, findRecordingDiscard, handleDebugButtons,
-    findComposeInput,
-    composeHasText, snapshotChat, outgoingVoiceAppeared,
-    handleShowTrimDialog,
+    findRecordingBar, findRecordingDiscard, handleDebugButtons,
+    findFooter, findComposeInput, composeHasText, snapshotChat, outgoingVoiceAppeared,
+    handleShowTrimDialog, isAudioFile, MAX_UPLOAD_BYTES,
   } = window.wvs;
 
-  const ask = (msg) => new Promise((resolve) => {
-    chrome.runtime.sendMessage(msg, (res) => resolve(res || { error: chrome.runtime.lastError?.message }));
-  });
+  // After an extension update/reload this old content script keeps running but can't talk to Chrome.
+  const alive = () => Boolean(chrome.runtime?.id);
+  window.wvs.alive = alive;
 
   const loadSettings = async () => {
     window.wvs.settings = { ...window.wvs.DEFAULTS };
-    window.wvs.volume = window.wvs.settings.volume ?? 1;
     try {
-      const res = await Promise.race([
-        ask({ type: 'wvs_get_settings' }),
-        sleep(2000).then(() => ({ error: 'timeout' })),
-      ]);
-      if (!res?.error) {
-        window.wvs.settings = { ...window.wvs.DEFAULTS, ...(res.settings || {}) };
-        window.wvs.volume = window.wvs.settings.volume ?? 1;
-      }
-    } catch {}
+      Object.assign(window.wvs.settings, await chrome.storage.sync.get(null));
+    } catch (err) {
+      LOG('settings', err);
+    }
+    window.wvs.volume = window.wvs.settings.volume ?? 1;
     return window.wvs.settings;
   };
 
@@ -37,7 +31,7 @@
     }, timeout);
     const onMessage = ({ source, data }) => {
       if (source !== window || !data || data.source !== 'wvs-injector') return;
-      if (data.sendId && sendId && data.sendId !== sendId && data.type !== 'WVS_ERROR') return;
+      if (data.sendId && sendId && data.sendId !== sendId) return;
       if (data.type === wanted || data.type === 'WVS_ERROR') {
         clearTimeout(timer);
         window.removeEventListener('message', onMessage);
@@ -47,25 +41,29 @@
     window.addEventListener('message', onMessage);
   });
 
+  let sending = false;
+
   const handleSendVoiceNote = (audioBase64, mimeType, volume, startTime = 0, endTime = null, fx = {}) => {
     const settings = window.wvs.settings || window.wvs.DEFAULTS;
-    const sendId = `wvs-${Date.now()}`;
+    const fail = (key) => {
+      window.wvs.toast(t(key), 'err');
+      return Promise.resolve({ success: false, error: t(key) });
+    };
+    if (sending) return fail('err_busy');
     const input = findComposeInput();
-    if (input && composeHasText(input)) {
-      window.wvs.toast(t('err_compose_text'), 'err');
-      return Promise.resolve({ success: false, error: t('err_compose_text') });
-    }
-    if (!findMicButton()) {
-      window.wvs.toast(t('err_no_chat'), 'err');
-      return Promise.resolve({ success: false, error: t('err_no_chat') });
-    }
+    if (input && composeHasText(input)) return fail('err_compose_text');
+    if (!findMicButton()) return fail('err_no_chat');
+
+    sending = true;
+    const sendId = `wvs-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
     return new Promise((resolve) => {
       let resolved = false;
       const done = (result) => {
         if (resolved) return;
         resolved = true;
-        setTimeout(() => window.postMessage({ type: 'WVS_CLEANUP' }, '*'), 800);
+        sending = false;
+        setTimeout(() => window.postMessage({ type: 'WVS_CLEANUP', sendId }, '*'), 800);
         resolve(result);
         if (result.quiet) return;
         if (result.success) window.wvs.toast(t('toast_sent'), 'ok');
@@ -82,6 +80,7 @@
           listen: settings.listen === true,
           startTime,
           endTime,
+          rate: fx.rate ?? 1,
           normalize: fx.normalize ?? settings.normalize !== false,
           fadeIn: fx.fadeIn ?? settings.fadeIn !== false,
           fadeOut: fx.fadeOut ?? settings.fadeOut !== false,
@@ -139,18 +138,20 @@
   };
   window.wvs.handleSendVoiceNote = handleSendVoiceNote;
 
-  const svgs = {};
-  const handleLoadSvgs = () => Promise.all(['mic'].map(async (name) => {
+  const svgs = { mic: '' };
+  const handleLoadSvgs = async () => {
     try {
-      svgs[name] = await (await fetch(chrome.runtime.getURL(`svg/${name}.svg`))).text();
-    } catch {
-      svgs[name] = '';
-    }
-  }));
+      svgs.mic = await (await fetch(chrome.runtime.getURL('svg/mic.svg'))).text();
+    } catch {}
+  };
 
   const handleCheckAndInject = () => {
-    const input = findComposeInput();
     const existing = document.getElementById('wvs-btn-wrap');
+    if (!alive()) {
+      existing?.remove();
+      return;
+    }
+    const input = findComposeInput();
     const typing = Boolean(input && composeHasText(input));
     const recording = Boolean(findRecordingBar());
     const spot = recording ? null : findVoiceCluster();
@@ -172,7 +173,8 @@
 
     if (template) {
       const cloned = template.cloneNode(true);
-      const btn = cloned.querySelector('button') || cloned;
+      cloned.removeAttribute('id');
+      const btn = cloned.matches('button') ? cloned : (cloned.querySelector('button') || cloned);
       btn.id = 'wvs-fab-btn';
       btn.type = 'button';
       btn.tabIndex = 0;
@@ -193,38 +195,45 @@
       }
       wrap.appendChild(cloned);
     } else {
-      wrap.insertAdjacentHTML('beforeend', `<button type="button" id="wvs-fab-btn" title="${t('btn_library')}">${svgs.mic}</button>`);
+      wrap.innerHTML = `<button type="button" id="wvs-fab-btn" class="wvs-fab-own"></button>`;
+      const btn = wrap.firstElementChild;
+      btn.title = t('btn_library');
+      btn.setAttribute('aria-label', t('btn_library'));
+      btn.innerHTML = svgs.mic;
     }
 
     cluster.insertBefore(wrap, micSlot);
     wrap.querySelector('#wvs-fab-btn').addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      if (!alive()) {
+        window.wvs.toast(t('err_reload'), 'err');
+        return;
+      }
       window.wvs.openLibrary();
     });
   };
 
-  const onDrop = async (e) => {
-    const file = [...(e.dataTransfer?.files || [])].find((f) => f.type.startsWith('audio/'));
-    if (!file) return;
+  // Drag/paste an audio file into an open chat → trim dialog.
+  const takeAudio = async (files, e) => {
+    const file = [...(files || [])].find((f) => isAudioFile(f));
+    if (!file || !findFooter()) return;
     e.preventDefault();
-    const base64 = await blobToBase64(file);
-    await handleShowTrimDialog(file, base64);
+    if (!alive()) return window.wvs.toast(t('err_reload'), 'err');
+    if (!file.size || file.size > MAX_UPLOAD_BYTES) return window.wvs.toast(t('err_too_big'), 'err');
+    await handleShowTrimDialog(file, await blobToBase64(file));
   };
   document.addEventListener('dragover', (e) => {
     if ([...(e.dataTransfer?.items || [])].some((i) => String(i.type).startsWith('audio/'))) e.preventDefault();
   });
-  document.addEventListener('drop', onDrop);
-
-  document.addEventListener('paste', async (e) => {
-    const file = [...(e.clipboardData?.files || [])].find((f) => f.type.startsWith('audio/'));
-    if (!file) return;
-    e.preventDefault();
-    const base64 = await blobToBase64(file);
-    await handleShowTrimDialog(file, base64);
-  });
+  document.addEventListener('drop', (e) => takeAudio(e.dataTransfer?.files, e));
+  document.addEventListener('paste', (e) => takeAudio(e.clipboardData?.files, e));
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    if (message.action === 'openLibrary') {
+      window.wvs.openLibrary();
+      return;
+    }
     if (message.action !== 'sendVoiceNote') return;
     handleSendVoiceNote(message.audioData, message.mimeType, message.volume ?? window.wvs.volume)
       .then(sendResponse)
@@ -238,12 +247,16 @@
   });
 
   const startUi = () => {
+    // Throttle, not debounce: WhatsApp mutates constantly and a debounce could never fire.
+    let pending = null;
     new MutationObserver(() => {
-      clearTimeout(window.__wvs_inj_t);
-      window.__wvs_inj_t = setTimeout(handleCheckAndInject, 250);
+      pending ||= setTimeout(() => {
+        pending = null;
+        handleCheckAndInject();
+      }, 250);
     }).observe(document.body, { childList: true, subtree: true });
     setTimeout(handleCheckAndInject, 800);
-    setInterval(() => { if (!document.getElementById('wvs-btn-wrap')) handleCheckAndInject(); }, 5000);
+    setInterval(handleCheckAndInject, 5000);
     setTimeout(() => window.wvs.showWhatsNew?.(), 1600);
   };
 
@@ -252,6 +265,6 @@
     .then(startUi)
     .catch((err) => {
       LOG(err);
-      handleLoadSvgs().finally(startUi);
+      startUi();
     });
 })();

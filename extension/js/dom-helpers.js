@@ -61,6 +61,10 @@
       || null;
   };
 
+  const findChatMain = () => document.querySelector('#main')
+    || findFooter()?.closest('[data-testid="conversation-panel-wrapper"], div[role="main"]')
+    || null;
+
   const findComposeInput = () => {
     const footer = findFooter();
     const scoped = footer ? [...footer.querySelectorAll(COMPOSE)] : [];
@@ -112,27 +116,23 @@
     findFooter,
     findComposeInput,
     findMicButton,
+    // Layered lookups so a WhatsApp redesign degrades gracefully instead of breaking:
+    // stable attributes first, then language-independent icon/label scoring.
     findVoiceCluster: () => {
       const footer = findFooter();
       if (!footer) return null;
       const innerMic = [...footer.querySelectorAll('button[data-tab="11"]')].find((btn) => isVisible(btn) && !isOurs(btn))
-        || [...footer.querySelectorAll('button')].find((btn) => {
-          if (isOurs(btn) || !isVisible(btn) || !String(btn.className).includes('html-button')) return false;
-          return /voz|voice|mic|ptt/i.test(btn.getAttribute('aria-label') || '');
-        });
-      const outerVoice = [...footer.querySelectorAll('button[aria-label="Mensaje de voz"], button[aria-label="Voice message"]')]
-        .find((btn) => isVisible(btn) && !isOurs(btn));
-      const voiceBtn = innerMic || outerVoice;
-      if (!voiceBtn) return null;
-      const outer = innerMic?.parentElement?.closest('button') || outerVoice || innerMic;
-      const micSlot = (outer && outer !== innerMic ? outer : voiceBtn).parentElement;
+        || findMicButton({ ignoreText: true });
+      if (!innerMic) return null;
+      const outer = innerMic.parentElement?.closest('button') || innerMic;
+      const micSlot = outer.parentElement;
       const cluster = micSlot?.parentElement;
-      if (!cluster) return null;
-      const attachIcon = footer.querySelector('[data-icon="ic-attach-file"], [data-testid="ic-attach-file"]');
-      const attachBtn = attachIcon?.closest('button')
-        || footer.querySelector('button[aria-label="Adjuntar"], button[aria-label="Attach"]');
-      const template = attachBtn?.closest('span')
-        || footer.querySelector('button[aria-label*="Emoji"]')?.closest('span');
+      if (!cluster || !footer.contains(cluster)) return null;
+      const nativeIcon = footer.querySelector(
+        '[data-icon*="attach" i], [data-testid*="attach" i], [data-icon*="plus" i], [data-icon*="emoji" i], [data-icon*="smiley" i]',
+      );
+      const nativeBtn = nativeIcon?.closest(BTN);
+      const template = nativeBtn && !isOurs(nativeBtn) ? (nativeBtn.closest('span') || nativeBtn) : null;
       return { cluster, micSlot, template, innerMic };
     },
     composeHasText,
@@ -168,7 +168,6 @@
       try { target.dispatchEvent(new MouseEvent('mousedown', opts)); } catch {}
       try { target.dispatchEvent(new PointerEvent('pointerup', { ...opts, buttons: 0 })); } catch {}
       try { target.dispatchEvent(new MouseEvent('mouseup', { ...opts, buttons: 0 })); } catch {}
-      try { target.dispatchEvent(new PointerEvent('click', { ...opts, buttons: 0 })); } catch {}
       try { target.click(); } catch {}
     },
     findCancelButton: () => findBarButton([
@@ -200,27 +199,6 @@
       }
       return findBarButton(['pause', 'pausar', 'stop', 'detener', 'parar']);
     },
-    findRecordingSendButton: () => {
-      const footer = findFooter();
-      if (!footer) return null;
-      const icon = footer.querySelector('[data-icon*="send" i], [data-testid*="ptt-send" i], [data-testid*="send" i], button[aria-label*="Enviar" i], button[aria-label*="Send" i]');
-      const named = icon?.closest(BTN);
-      if (named && !isOurs(named)) return named.querySelector('button') || named;
-      const btns = [...footer.querySelectorAll(BTN)].filter((btn) => (
-        btn.isConnected && !isOurs(btn) && btn.getClientRects().length
-      ));
-      let best = null;
-      let bestX = -Infinity;
-      for (const btn of btns) {
-        if (matchControl(btn, ['delete', 'trash', 'eliminar', 'pause', 'pausar', 'play', 'reproduc', 'mic', 'voz'])) continue;
-        const x = btn.getBoundingClientRect().right;
-        if (x > bestX) {
-          bestX = x;
-          best = btn;
-        }
-      }
-      return best;
-    },
     findRecordingBar: () => {
       const footer = findFooter();
       if (!footer) return null;
@@ -231,45 +209,14 @@
       });
       return recording ? footer : null;
     },
-    findToolbarParent: (input) => {
-      const footer = findFooter();
-      let node = input?.parentElement;
-      while (node && node !== document.body && node !== footer) {
-        const kids = [...node.children];
-        const inputBlock = kids.find((child) => child.contains(input));
-        const iconSibling = kids.some((child) => (
-          child !== inputBlock && child.querySelector(BTN) && !child.id?.startsWith?.('wvs-')
-        ));
-        if (inputBlock && iconSibling) return node;
-        node = node.parentElement;
-      }
-      if (footer && input && footer.contains(input)) {
-        const kids = [...footer.children];
-        const inputBlock = kids.find((child) => child.contains(input));
-        if (inputBlock && kids.length > 1) return footer;
-      }
-      return input?.parentElement || null;
-    },
-    findComposeRow: (input) => window.wvs.findToolbarParent(input),
-    findToolbarSiblingBlock: (parent) => {
-      const kids = [...parent.children];
-      const input = findComposeInput();
-      const inputBlock = input && kids.find((child) => child.contains(input));
-      const native = parent.querySelector(
-        'button[aria-label*="emoji" i], button[aria-label*="sticker" i], button[aria-label*="adjunt" i], button[aria-label*="attach" i], [data-icon*="plus" i], [data-icon*="attach" i]'
-      );
-      return (native && kids.find((child) => child.contains(native)))
-        || kids.find((child) => child !== inputBlock && child.querySelector(BTN) && child.id !== 'wvs-btn-wrap')
-        || null;
-    },
     snapshotChat: () => {
-      const main = document.querySelector('#main');
+      const main = findChatMain();
       const ids = [...(main?.querySelectorAll('[data-id]') || [])].map((el) => el.getAttribute('data-id')).filter(Boolean);
       const msgs = main?.querySelectorAll('[data-testid="msg-container"], [data-testid="msg-dblcheck"], audio') || [];
       return { main, ids: new Set(ids), count: msgs.length };
     },
     outgoingVoiceAppeared: (snap) => {
-      const main = document.querySelector('#main');
+      const main = findChatMain();
       if (!main) return false;
       const ids = [...main.querySelectorAll('[data-id]')].map((el) => el.getAttribute('data-id')).filter(Boolean);
       if (ids.some((id) => !snap.ids.has(id))) return true;

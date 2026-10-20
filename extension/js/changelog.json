@@ -1,5 +1,50 @@
 [
   {
+    "version": "1.4.0",
+    "items": [
+      {
+        "icon": "speed",
+        "preview": "trim",
+        "title_es": "Voz de ardilla o voz grave",
+        "title_en": "Chipmunk or deep voice",
+        "es": "Nuevo control de Velocidad y tono en el editor: 0.75×, 1×, 1.25×, 1.5× y 2×. Lo oyes en la vista previa y se envía tal cual.",
+        "en": "New Speed & pitch control in the editor: 0.75×, 1×, 1.25×, 1.5× and 2×. Hear it in the preview and it’s sent exactly like that."
+      },
+      {
+        "icon": "keyboard",
+        "preview": "library",
+        "title_es": "Abre la biblioteca con Alt+Shift+V",
+        "title_en": "Open the library with Alt+Shift+V",
+        "es": "Atajo de teclado (cámbialo en chrome://extensions/shortcuts) y botón «Abrir biblioteca» en el popup. Funcionan aunque WhatsApp cambie su diseño y el botón no aparezca.",
+        "en": "Keyboard shortcut (change it at chrome://extensions/shortcuts) and an “Open library” button in the popup. They work even if WhatsApp changes its layout and the button doesn’t show."
+      },
+      {
+        "icon": "library",
+        "preview": "library",
+        "title_es": "Tus favoritos ya no se pierden",
+        "title_en": "Your favorites no longer disappear",
+        "es": "Subir una carpeta grande podía borrar favoritos antiguos sin avisar. Ahora te avisa cuando está lleno, guarda cada audio por separado (más rápido y sin duplicados) y migra tu biblioteca automáticamente.",
+        "en": "Uploading a big folder could silently drop older favorites. Now you get a warning when it’s full, each clip is stored separately (faster, no duplicates) and your library is migrated automatically."
+      },
+      {
+        "icon": "trim",
+        "preview": "trim",
+        "title_es": "Recorte más fiel y nítido",
+        "title_en": "Sharper, more faithful trimming",
+        "es": "Lo que seleccionas es exactamente lo que se envía (antes el silencio se recortaba dos veces). Onda nítida en pantallas HiDPI, arrastre táctil, y Escape ya no cierra el chat de WhatsApp.",
+        "en": "What you select is exactly what’s sent (silence used to be trimmed twice). Crisp waveform on HiDPI screens, touch dragging, and Escape no longer closes your WhatsApp chat."
+      },
+      {
+        "icon": "fix",
+        "preview": "integration",
+        "title_es": "Envíos más fiables",
+        "title_en": "More reliable sending",
+        "es": "Corregido un doble clic que podía reanudar la grabación, envíos simultáneos que se pisaban, y el micrófono real ya no se intercepta al terminar el audio. Si la extensión se actualiza, te pide recargar en vez de fallar en silencio.",
+        "en": "Fixed a double click that could resume recording, overlapping sends, and the real mic is no longer intercepted after your clip ends. If the extension updates, it asks you to reload instead of failing silently."
+      }
+    ]
+  },
+  {
     "version": "1.3.2",
     "items": [
       {

@@ -19,6 +19,9 @@ What you can do
 • Save your own audios in Favorites and resend them later
 • Trim with a waveform: start/end, zoom, preview (spacebar to play/pause)
 • Volume up to 200%, plus normalize, fade in/out, and silence trim
+• Speed & pitch: chipmunk voice at 2× or a deep voice at 0.75×
+• Drag & drop or paste an audio file straight into the chat
+• Open the library from anywhere with Alt+Shift+V or the extension icon
 • Optional listen-while-sending, from the extension icon in Chrome
 
 Works on WhatsApp Web in Chrome. Your files are processed in the browser and stored only on this device (Favorites/Recents). If you use the trending library, clips are loaded from Myinstants. We don’t run our own upload server or collect your chats.
@@ -45,6 +48,9 @@ Qué puedes hacer
 • Guardar tus audios en Favoritos y reenviarlos cuando quieras
 • Recortar con la onda: inicio/fin, zoom, vista previa (espacio para play/pausa)
 • Volumen hasta 200%, más normalizar, fades y recorte de silencio
+• Velocidad y tono: voz de ardilla a 2× o voz grave a 0.75×
+• Arrastra o pega un audio directamente en el chat
+• Abre la biblioteca desde cualquier sitio con Alt+Shift+V o el icono de la extensión
 • Opción de escuchar al enviar, desde el icono de la extensión en Chrome
 
 Funciona en WhatsApp Web en Chrome. Tus archivos se procesan en el navegador y se guardan solo en este dispositivo (Favoritos/Recientes). Si usas la biblioteca de tendencias, los clips se cargan desde Myinstants. No tenemos servidor de subida ni recogemos tus chats.

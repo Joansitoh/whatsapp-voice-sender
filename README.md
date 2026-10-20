@@ -7,6 +7,8 @@ Chrome extension that lets you send any audio file as a **real voice note** on W
 - **Virtual microphone relay** — audio is played internally and captured as if it were your voice
 - **Trim dialog** — visual waveform with drag handles to select start/end, plus preview playback
 - **Volume control** — adjustable gain (10%–200%) with real-time preview
+- **Speed & pitch** — 0.75×–2× playback (chipmunk / deep voice), previewed exactly as sent
+- **Keyboard shortcut** — `Alt+Shift+V` (rebindable at `chrome://extensions/shortcuts`) or the popup's "Open library" button
 - **Listen mode** — optionally hear the audio while it's being recorded
 - **Inline button** — injected directly into the WhatsApp Web compose toolbar
 - **Auto-send** — automatically stops recording and sends when the audio finishes
@@ -96,7 +98,7 @@ whatsapp-voice-sender/
 
 - **Microphone permission**: Chrome requires microphone permission for `getUserMedia`. The extension uses it to route audio through the virtual microphone pipeline — no real microphone input is captured.
 - **Active chat**: You must have a conversation open in WhatsApp Web before sending.
-- **WhatsApp Web updates**: The extension uses stable selectors (`data-testid`, `aria-label`) but may break if WhatsApp changes its DOM structure.
+- **WhatsApp Web updates**: Selectors are layered (stable attributes → language-independent icon/label scoring), with a plain fallback button when the native one can't be cloned. If WhatsApp still changes enough to hide the inline button, the keyboard shortcut and popup keep the library reachable.
 
 ## License
 

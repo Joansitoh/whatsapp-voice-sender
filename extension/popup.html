@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html>
   <head>
     <meta charset="UTF-8" />
     <title>WhatsApp Voice Sender</title>
@@ -71,6 +71,42 @@
       }
       .row.on .sw { background: #21c063; }
       .row.on .sw::after { transform: translateX(18px); }
+      .row:focus-visible, .open:focus-visible { outline: 2px solid #21c063; outline-offset: -2px; }
+      .open {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: calc(100% - 20px);
+        margin: 0 10px 8px;
+        padding: 11px 14px;
+        border: 0;
+        border-radius: 24px;
+        background: #21c063;
+        color: #111b21;
+        font: inherit;
+        font-weight: 500;
+        cursor: pointer;
+        transition: filter .15s ease, transform .1s ease;
+      }
+      .open:hover { filter: brightness(1.08); }
+      .open:active { transform: scale(.98); }
+      .hint {
+        margin: 0 16px 14px;
+        color: #8696a0;
+        font-size: 12px;
+        text-align: center;
+      }
+      .hint kbd {
+        font: inherit;
+        color: #e9edef;
+        background: #202c33;
+        border-radius: 4px;
+        padding: 1px 6px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::after { transition: none !important; }
+      }
     </style>
   </head>
   <body>
@@ -85,6 +121,8 @@
       <button type="button" class="row" data-key="silenceTrim"><span data-i18n="opt_silence">Recortar silencio</span><i class="sw"></i></button>
       <button type="button" class="row" data-key="listen"><span data-i18n="opt_listen">Escuchar al enviar</span><i class="sw"></i></button>
     </div>
+    <button type="button" class="open" id="open-lib"><span data-i18n="popup_open_lib">Abrir biblioteca</span></button>
+    <p class="hint"><span data-i18n="popup_shortcut">Atajo</span>: <kbd id="shortcut">Alt+Shift+V</kbd></p>
     <script src="js/wvs-core.js"></script>
     <script src="js/popup.js"></script>
   </body>

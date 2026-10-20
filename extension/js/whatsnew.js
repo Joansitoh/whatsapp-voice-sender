@@ -17,10 +17,11 @@
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   }[c]));
 
-  const dismiss = (ver) => chrome.storage.local.set({ lastSeenVersion: ver });
+  const dismiss = (ver) => chrome.storage.local.set({ lastSeenVersion: ver }).catch(() => {});
 
   window.wvs.showWhatsNew = async () => {
     const t = window.wvs.t;
+    if (document.getElementById('wvs-news-overlay')) return;
     const ver = chrome.runtime.getManifest().version;
     const { lastSeenVersion } = await chrome.storage.local.get('lastSeenVersion');
     const last = lastSeenVersion || '0.0.0';
@@ -63,7 +64,7 @@
     const overlay = document.createElement('div');
     overlay.id = 'wvs-news-overlay';
     overlay.innerHTML = `
-      <div id="wvs-news" role="dialog" aria-labelledby="wvs-news-title">
+      <div id="wvs-news" role="dialog" aria-modal="true" aria-labelledby="wvs-news-title">
         <button type="button" id="wvs-news-close" aria-label="${t('whatsnew_close')}">
           <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="m12 13.4-4.9 4.9a.95.95 0 1 1-1.4-1.4L10.6 12 5.7 7.1a.95.95 0 1 1 1.4-1.4L12 10.6l4.9-4.9a.95.95 0 1 1 1.4 1.4L13.4 12l4.9 4.9a.95.95 0 1 1-1.4 1.4z"/></svg>
         </button>
@@ -76,14 +77,24 @@
       </div>`;
     (document.getElementById('app') || document.body).appendChild(overlay);
 
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+    };
     const close = () => {
+      window.removeEventListener('keydown', onKey, true);
       dismiss(ver);
       overlay.classList.add('wvs-closing');
-      overlay.addEventListener('animationend', () => overlay.remove(), { once: true });
+      overlay.addEventListener('animationend', (e) => { if (e.target === overlay) overlay.remove(); });
       setTimeout(() => overlay.remove(), 280);
     };
 
+    window.addEventListener('keydown', onKey, true);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
     overlay.querySelector('#wvs-news-ok').onclick = close;
     overlay.querySelector('#wvs-news-close').onclick = close;
+    overlay.querySelector('#wvs-news-ok').focus({ preventScroll: true });
   };
 })();

@@ -1,26 +1,22 @@
+document.documentElement.lang = chrome.i18n.getUILanguage();
 document.querySelectorAll('[data-i18n]').forEach((el) => {
   const msg = chrome.i18n.getMessage(el.dataset.i18n);
   if (msg) el.textContent = msg;
 });
 
-const keys = ['normalize', 'fadeIn', 'fadeOut', 'silenceTrim', 'listen'];
 const rows = [...document.querySelectorAll('.row[data-key]')];
 const state = { ...(window.wvs?.DEFAULTS || {}) };
 
 const paint = () => {
   for (const row of rows) {
-    row.classList.toggle('on', state[row.dataset.key] !== false);
+    const on = state[row.dataset.key] !== false;
+    row.classList.toggle('on', on);
+    row.setAttribute('aria-pressed', String(on));
   }
 };
 
-const save = () => {
-  const settings = {};
-  for (const key of keys) settings[key] = state[key] !== false;
-  chrome.runtime.sendMessage({ type: 'wvs_save_settings', settings });
-};
-
-chrome.runtime.sendMessage({ type: 'wvs_get_settings' }, (res) => {
-  Object.assign(state, res?.settings || {});
+chrome.storage.sync.get(null).then((stored) => {
+  Object.assign(state, stored);
   paint();
 });
 
@@ -30,5 +26,17 @@ document.querySelector('.list').addEventListener('click', (e) => {
   const key = row.dataset.key;
   state[key] = state[key] === false;
   paint();
-  save();
+  chrome.storage.sync.set({ [key]: state[key] });
+});
+
+document.getElementById('open-lib').addEventListener('click', () => {
+  chrome.runtime.sendMessage({ type: 'wvs_open_library' }, () => {
+    void chrome.runtime.lastError;
+    window.close();
+  });
+});
+
+chrome.commands.getAll().then((commands) => {
+  const shortcut = commands.find((c) => c.name === 'open-library')?.shortcut;
+  document.getElementById('shortcut').textContent = shortcut || chrome.i18n.getMessage('popup_shortcut_none');
 });

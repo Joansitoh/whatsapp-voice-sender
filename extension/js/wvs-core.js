@@ -27,28 +27,6 @@
     return 0;
   };
 
-  const parseShortcut = (spec) => {
-    const parts = String(spec || '').split('+').map((part) => part.trim().toLowerCase()).filter(Boolean);
-    return {
-      alt: parts.includes('alt'),
-      ctrl: parts.includes('ctrl') || parts.includes('control'),
-      meta: parts.includes('meta') || parts.includes('cmd') || parts.includes('command'),
-      shift: parts.includes('shift'),
-      key: parts.filter((part) => !['alt', 'ctrl', 'control', 'meta', 'cmd', 'command', 'shift'].includes(part)).pop() || '',
-    };
-  };
-
-  const shortcutMatches = (event, spec) => {
-    const want = parseShortcut(spec);
-    if (!want.key) return false;
-    const key = String(event.key || '').toLowerCase();
-    return Boolean(event.altKey) === want.alt
-      && Boolean(event.ctrlKey) === want.ctrl
-      && Boolean(event.metaKey) === want.meta
-      && Boolean(event.shiftKey) === want.shift
-      && key === want.key;
-  };
-
   const mixToMono = (channels) => {
     if (!channels?.length) return new Float32Array(0);
     if (channels.length === 1) return channels[0];
@@ -110,7 +88,6 @@
   };
 
   const DEFAULTS = {
-    catalogCountry: 'us',
     normalize: true,
     fadeIn: true,
     fadeOut: true,
@@ -121,33 +98,16 @@
     volume: 1,
   };
 
-  const parseCatalogHtml = (html) => {
-    const files = [...String(html).matchAll(/play\('(\/media\/sounds\/[^']+)'/g)].map((m) => m[1]);
-    const titles = [...String(html).matchAll(/class="instant-link"[^>]*>([^<]+)/g)].map((m) => m[1].trim());
-    const n = Math.min(files.length, titles.length);
-    const rows = [];
-    for (let i = 0; i < n; i++) {
-      rows.push({
-        id: files[i],
-        title: titles[i],
-        mp3: `https://www.myinstants.com${files[i]}`,
-      });
-    }
-    return parseCatalogPayload({ data: rows });
-  };
-
   // Pause is unique to the PTT bar. Trash+timer avoids mistaking reply close/X for discard.
   const isRecordingUi = ({ hasPause = false, hasTrash = false, hasTimer = false } = {}) => {
     if (hasPause) return true;
     return Boolean(hasTrash && hasTimer);
   };
 
-  const AUDIO_EXT = /\.(mp3|wav|ogg|m4a|aac|flac|opus|webm)$/i;
-  const isAudioUploadFile = ({ name = '', type = '', size = 0 } = {}) => {
-    if (!size || size > 12 * 1024 * 1024) return false;
-    if (String(type).startsWith('audio/')) return true;
-    return AUDIO_EXT.test(name);
-  };
+  const AUDIO_EXT = /\.(mp3|wav|ogg|oga|m4a|aac|flac|opus|webm)$/i;
+  const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
+  const isAudioFile = ({ name = '', type = '' } = {}) => String(type).startsWith('audio/') || AUDIO_EXT.test(name);
+  const isAudioUploadFile = (file = {}) => file.size > 0 && file.size <= MAX_UPLOAD_BYTES && isAudioFile(file);
 
   const filterLibItems = (items, query) => {
     const needle = foldText(query);
@@ -158,16 +118,15 @@
   return {
     foldText,
     scoreMicControl,
-    parseShortcut,
-    shortcutMatches,
     mixToMono,
     silenceBounds,
     normalizePeak,
     isAllowedSoundUrl,
     parseCatalogPayload,
-    parseCatalogHtml,
     isRecordingUi,
+    isAudioFile,
     isAudioUploadFile,
+    MAX_UPLOAD_BYTES,
     filterLibItems,
     DEFAULTS,
   };

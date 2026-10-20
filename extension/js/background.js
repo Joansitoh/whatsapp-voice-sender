@@ -4,31 +4,22 @@ importScripts('wvs-core.js');
 const core = globalThis.wvs || {};
 const ALLOWED = new Set(['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/webm', 'audio/mp4', 'audio/aac', 'audio/flac']);
 const MAX_BYTES = 20 * 1024 * 1024;
+const WA_URL = 'https://web.whatsapp.com/';
 
-const countryFromLang = () => {
-  const lang = (chrome.i18n.getUILanguage?.() || 'en').toLowerCase();
-  if (lang.startsWith('pt')) return 'br';
-  if (lang.startsWith('es')) return 'es';
-  if (lang.startsWith('fr')) return 'fr';
-  if (lang.startsWith('de')) return 'de';
-  if (lang.startsWith('it')) return 'it';
-  return 'us';
-};
-
-const defaults = () => ({ ...core.DEFAULTS, catalogCountry: countryFromLang() });
-
-chrome.runtime.onInstalled.addListener(async () => {
-  const current = await chrome.storage.sync.get(null);
-  const seed = {};
-  for (const [key, value] of Object.entries(defaults())) {
-    if (!(key in current)) seed[key] = value;
-  }
-  if (Object.keys(seed).length) await chrome.storage.sync.set(seed);
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  // Fresh installs shouldn't see the whole changelog as "what's new".
+  if (reason === 'install') chrome.storage.local.set({ lastSeenVersion: chrome.runtime.getManifest().version });
 });
+
+let catalog = null;
+const loadCatalog = async () => {
+  catalog ||= await (await fetch(chrome.runtime.getURL('js/catalog.json'))).json();
+  return catalog;
+};
 
 const searchCatalog = async (query) => {
   const q = String(query || '').trim().slice(0, 80).toLowerCase();
-  const bundled = await (await fetch(chrome.runtime.getURL('js/catalog.json'))).json();
+  const bundled = await loadCatalog();
   let rows = bundled;
   if (q) {
     rows = bundled.filter((item) => item.title.toLowerCase().includes(q));
@@ -38,7 +29,7 @@ const searchCatalog = async (query) => {
       if (core.isAllowedSoundUrl(guessed) && !rows.some((item) => item.mp3 === guessed)) {
         try {
           const head = await fetch(guessed, { method: 'HEAD' });
-          if (head.ok) rows = [{ id: slug, title: query.trim(), mp3: guessed }, ...rows];
+          if (head.ok) rows = [{ id: slug, title: String(query).trim(), mp3: guessed }, ...rows];
         } catch {}
       }
     }
@@ -63,30 +54,28 @@ const downloadSound = async (url) => {
   return { audioData: btoa(b64), mimeType: ALLOWED.has(type) ? type : 'audio/mpeg' };
 };
 
+// Works even if WhatsApp changes its DOM and our inline button can't be placed.
+const openLibraryInWhatsApp = async () => {
+  const [tab] = await chrome.tabs.query({ url: `${WA_URL}*` });
+  if (!tab) {
+    await chrome.tabs.create({ url: WA_URL });
+    return;
+  }
+  await chrome.tabs.update(tab.id, { active: true });
+  await chrome.windows.update(tab.windowId, { focused: true });
+  chrome.tabs.sendMessage(tab.id, { action: 'openLibrary' }).catch(() => {});
+};
+
+chrome.commands.onCommand.addListener((command) => {
+  if (command === 'open-library') openLibraryInWhatsApp();
+});
+
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   const run = async () => {
-    if (msg?.type === 'wvs_get_settings') {
-      return { settings: { ...defaults(), ...(await chrome.storage.sync.get(null)) } };
-    }
-    if (msg?.type === 'wvs_save_settings') {
-      await chrome.storage.sync.set(msg.settings || {});
-      return { ok: true };
-    }
-    if (msg?.type === 'wvs_catalog') {
-      return { items: await searchCatalog(msg.query, msg.country) };
-    }
-    if (msg?.type === 'wvs_download') {
-      return await downloadSound(msg.url);
-    }
-    if (msg?.type === 'wvs_library_get') {
-      const { favorites = [], recents = [] } = await chrome.storage.local.get(['favorites', 'recents']);
-      return { favorites, recents };
-    }
-    if (msg?.type === 'wvs_library_set') {
-      await chrome.storage.local.set({
-        favorites: (msg.favorites || []).slice(0, 80),
-        recents: (msg.recents || []).slice(0, 30),
-      });
+    if (msg?.type === 'wvs_catalog') return { items: await searchCatalog(msg.query) };
+    if (msg?.type === 'wvs_download') return downloadSound(msg.url);
+    if (msg?.type === 'wvs_open_library') {
+      await openLibraryInWhatsApp();
       return { ok: true };
     }
     throw new Error('unknown');

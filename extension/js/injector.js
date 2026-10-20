@@ -16,8 +16,6 @@
   const post = (payload) => window.postMessage({ ...payload, source: 'wvs-injector' }, '*');
 
   const unlockAudio = () => {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
     const ctx = session?.audioCtx;
     if (ctx?.state === 'suspended') ctx.resume().catch(() => {});
   };
@@ -53,11 +51,9 @@
   const cleanupSession = () => {
     if (!session) return;
     clearTimeout(session.endTimer);
-    clearInterval(session.meter);
     try { session.source?.stop(); } catch {}
     try { session.source?.disconnect(); } catch {}
     try { session.gain?.disconnect(); } catch {}
-    try { session.analyser?.disconnect(); } catch {}
     session.clones.forEach((stream) => stream.getTracks().forEach((track) => track.stop()));
     session.dest?.stream.getTracks().forEach((track) => track.stop());
     try { session.audioCtx?.close(); } catch {}
@@ -67,43 +63,43 @@
   const deliverClone = () => {
     const clone = session.dest.stream.clone();
     session.clones.push(clone);
-    session.streamDelivered = true;
     post({ type: 'WVS_STREAM_DELIVERED', sendId: session.sendId });
     return clone;
   };
 
   const startPlayback = async () => {
     if (!session || session.started) return;
-    session.started = true;
-    const { audioCtx, source, gain, trimStart, trimDuration, fadeIn, fadeOut } = session;
+    const current = session;
+    current.started = true;
+    const { audioCtx, source, gain, trimStart, trimDuration, wallDuration, fadeIn, fadeOut, volume } = current;
     try {
       if (audioCtx.state === 'suspended') await audioCtx.resume();
     } catch {}
     const now = audioCtx.currentTime;
-    const fade = Math.min(0.08, trimDuration / 4);
-    if (gain) {
-      if (fadeIn) {
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(session.volume, now + fade);
-      } else {
-        gain.gain.setValueAtTime(session.volume, now);
-      }
-      if (fadeOut && trimDuration > fade) {
-        gain.gain.setValueAtTime(session.volume, now + trimDuration - fade);
-        gain.gain.linearRampToValueAtTime(0.0001, now + trimDuration);
-      }
+    const fade = Math.min(0.08, wallDuration / 4);
+    if (fadeIn) {
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(volume, now + fade);
+    } else {
+      gain.gain.setValueAtTime(volume, now);
+    }
+    if (fadeOut && wallDuration > fade) {
+      gain.gain.setValueAtTime(volume, now + wallDuration - fade);
+      gain.gain.linearRampToValueAtTime(0.0001, now + wallDuration);
     }
     source.start(0, trimStart, trimDuration);
     let ended = false;
     const finish = () => {
       if (ended) return;
       ended = true;
-      clearTimeout(session?.endTimer);
-      post({ type: 'WVS_AUDIO_ENDED', sendId: session?.sendId, duration: trimDuration });
+      clearTimeout(current.endTimer);
+      // Stop hijacking the mic once our clip is over; later calls get the real device.
+      current.armed = false;
+      post({ type: 'WVS_AUDIO_ENDED', sendId: current.sendId, duration: wallDuration });
     };
     source.onended = finish;
-    if (session) session.endTimer = setTimeout(finish, Math.ceil((trimDuration + 0.45) * 1000));
-    post({ type: 'WVS_AUDIO_STARTED', sendId: session.sendId, duration: trimDuration });
+    current.endTimer = setTimeout(finish, Math.ceil((wallDuration + 0.45) * 1000));
+    post({ type: 'WVS_AUDIO_STARTED', sendId: current.sendId, duration: wallDuration });
   };
 
   if (navigator.mediaDevices && originalUserMedia) {
@@ -120,7 +116,8 @@
   if (OriginalMediaRecorder) {
     window.MediaRecorder = new Proxy(OriginalMediaRecorder, {
       construct(Target, [stream, opts]) {
-        if (session?.armed) return new Target(deliverClone(), opts);
+        const hasVideo = Boolean(stream?.getVideoTracks?.().length);
+        if (session?.armed && !hasVideo) return new Target(deliverClone(), opts);
         return new Target(stream, opts);
       },
     });
@@ -128,19 +125,16 @@
 
   window.addEventListener('message', async ({ source, data }) => {
     if (source !== window || !data || data.source === 'wvs-injector') return;
-
-    if (data.type === 'WVS_PING') {
-      post({ type: 'WVS_PONG', intercept: Boolean(session || originalUserMedia) });
-      return;
-    }
+    // Ignore commands meant for an older send (e.g. a late cleanup).
+    const stale = Boolean(data.sendId && session && data.sendId !== session.sendId);
 
     if (data.type === 'WVS_START_PLAYBACK') {
-      if (session) await startPlayback();
+      if (session && !stale) await startPlayback();
       return;
     }
 
     if (data.type === 'WVS_CANCEL' || data.type === 'WVS_CLEANUP') {
-      cleanupSession();
+      if (!stale) cleanupSession();
       return;
     }
 
@@ -154,7 +148,7 @@
 
       const bytes = Uint8Array.from(atob(data.audioData), (c) => c.charCodeAt(0));
       const decoded = await audioCtx.decodeAudioData(bytes.buffer);
-      let buffer = copyToMonoBuffer(decoded, audioCtx);
+      const buffer = copyToMonoBuffer(decoded, audioCtx);
       const samples = buffer.getChannelData(0);
       if (data.normalize !== false) core.normalizePeak(samples, 0.9);
 
@@ -165,15 +159,20 @@
         const sliceEnd = Math.floor(trimEnd * buffer.sampleRate);
         const slice = samples.subarray(sliceStart, Math.max(sliceStart + 1, sliceEnd));
         const bounds = core.silenceBounds(slice, buffer.sampleRate, data.silenceThreshold ?? 0.012, data.silenceMarginMs ?? 40);
+        trimEnd = trimStart + bounds.endSec;
         trimStart += bounds.startSec;
-        trimEnd = trimStart - bounds.startSec + bounds.endSec;
       }
       const trimDuration = Math.max(0.2, trimEnd - trimStart);
+      const volume = Math.max(0, data.volume ?? 1);
+      // Speed also shifts pitch (chipmunk / deep voice); trimDuration stays in buffer time.
+      const rate = Math.min(2, Math.max(0.5, Number(data.rate) || 1));
+      const wallDuration = trimDuration / rate;
 
       const source = audioCtx.createBufferSource();
       source.buffer = buffer;
+      source.playbackRate.value = rate;
       const gain = audioCtx.createGain();
-      gain.gain.value = Math.max(0, data.volume ?? 1);
+      gain.gain.value = volume;
       const dest = audioCtx.createMediaStreamDestination();
       dest.channelCount = 1;
       source.connect(gain).connect(dest);
@@ -185,22 +184,20 @@
         source,
         gain,
         dest,
-        analyser: null,
         clones: [],
         armed: true,
         started: false,
-        streamDelivered: false,
         trimStart,
         trimDuration,
+        wallDuration,
         fadeIn: data.fadeIn !== false,
         fadeOut: data.fadeOut !== false,
-        volume: Math.max(0, data.volume ?? 1),
+        volume,
       };
-      dest.stream.getAudioTracks().forEach((track) => { track.enabled = true; });
-      post({ type: 'WVS_AUDIO_READY', duration: trimDuration, sendId: session.sendId });
+      post({ type: 'WVS_AUDIO_READY', duration: wallDuration, sendId: session.sendId });
     } catch (err) {
       cleanupSession();
-      post({ type: 'WVS_ERROR', error: err.message });
+      post({ type: 'WVS_ERROR', error: err.message, sendId: data.sendId });
     }
   });
 
