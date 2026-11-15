@@ -5,7 +5,6 @@ const fs       = require('fs');
 const path      = require('path');
 const readline  = require('readline');
 const { execSync } = require('child_process');
-const archiver  = require('archiver');
 
 const ROOT = __dirname;
 const SRC  = path.join(ROOT, 'extension');
@@ -97,6 +96,8 @@ function gitInfo() {
 }
 
 function zipExtension() {
+  // Loaded here, after checkPrerequisites() had the chance to install it.
+  const archiver = require('archiver');
   const manifest = JSON.parse(fs.readFileSync(path.join(SRC, 'manifest.json'), 'utf8'));
   const version  = manifest.version ?? 'unknown';
   const { branch, hash } = gitInfo();

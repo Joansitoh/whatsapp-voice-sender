@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.4.1",
+    "items": [
+      {
+        "icon": "fix",
+        "preview": "integration",
+        "title_es": "Audio más limpio",
+        "title_en": "Cleaner audio",
+        "es": "Los audios ya no se saturan por nuestra parte: se normalizan con margen para la compresión de WhatsApp y un limitador evita el recorte al subir el volumen por encima del 100 %. Además el audio se prepara antes de grabar y, cuando tu Chrome lo permite, ya no depende de tu tarjeta de sonido (salvo con «Escuchar al enviar»).",
+        "en": "Clips no longer distort on our side: they’re normalized with headroom for WhatsApp’s compression, and a limiter prevents clipping when you push the volume past 100%. Audio is also rendered before recording and, when your Chrome supports it, no longer depends on your sound card (unless “Listen while sending” is on)."
+      },
+      {
+        "icon": "trim",
+        "preview": "trim",
+        "title_es": "Cortes sin chasquidos",
+        "title_en": "Click-free cuts",
+        "es": "Aunque desactives los fundidos, los bordes del recorte llevan una rampa de 5 ms para que no suene un «clic» al empezar o terminar. La vista previa usa exactamente el mismo procesado que el envío.",
+        "en": "Even with fades off, cut edges get a 5 ms ramp so there's no click at the start or end. The preview uses exactly the same processing as the sent note."
+      }
+    ]
+  },
+  {
     "version": "1.4.0",
     "items": [
       {

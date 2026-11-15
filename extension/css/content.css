@@ -23,6 +23,7 @@
 }
 
 #wvs-btn-wrap.wvs-hidden { display: none !important; }
+#wvs-btn-wrap.wvs-stale #wvs-fab-btn { opacity: .45; }
 
 #wvs-lib,
 #wvs-trim-dialog,

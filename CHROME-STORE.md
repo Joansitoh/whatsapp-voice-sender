@@ -18,7 +18,7 @@ What you can do
 • Sound library in the chat: trending clips, search, favorites, and recents
 • Save your own audios in Favorites and resend them later
 • Trim with a waveform: start/end, zoom, preview (spacebar to play/pause)
-• Volume up to 200%, plus normalize, fade in/out, and silence trim
+• Volume up to 200% with a built-in limiter (no distortion), plus normalize, fade in/out, and silence trim
 • Speed & pitch: chipmunk voice at 2× or a deep voice at 0.75×
 • Drag & drop or paste an audio file straight into the chat
 • Open the library from anywhere with Alt+Shift+V or the extension icon
@@ -47,7 +47,7 @@ Qué puedes hacer
 • Biblioteca en el chat: tendencias, búsqueda, favoritos y recientes
 • Guardar tus audios en Favoritos y reenviarlos cuando quieras
 • Recortar con la onda: inicio/fin, zoom, vista previa (espacio para play/pausa)
-• Volumen hasta 200%, más normalizar, fades y recorte de silencio
+• Volumen hasta 200% con limitador (sin distorsión), más normalizar, fades y recorte de silencio
 • Velocidad y tono: voz de ardilla a 2× o voz grave a 0.75×
 • Arrastra o pega un audio directamente en el chat
 • Abre la biblioteca desde cualquier sitio con Alt+Shift+V o el icono de la extensión

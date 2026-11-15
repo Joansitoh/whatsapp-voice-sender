@@ -54,13 +54,121 @@
     };
   };
 
-  const normalizePeak = (samples, target = 0.9) => {
+  // Headroom for WhatsApp's low-bitrate Opus + resampling: peaks near 0 dBFS overshoot
+  // after encoding and crackle on the receiver. Normalize to -3 dBFS, never exceed -1 dBFS.
+  const PEAK_TARGET = 0.708;
+  const PEAK_CEILING = 0.891;
+  const DECLICK_SEC = 0.005;
+  const FADE_SEC = 0.08;
+
+  const peakOf = (samples) => {
     let peak = 0;
-    for (let i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]));
+    for (let i = 0; i < samples.length; i++) {
+      const a = Math.abs(samples[i]);
+      if (a > peak) peak = a;
+    }
+    return peak;
+  };
+
+  const normalizePeak = (samples, target = PEAK_TARGET) => {
+    const peak = peakOf(samples);
     if (peak <= 0.00001) return samples;
     const gain = target / peak;
     for (let i = 0; i < samples.length; i++) samples[i] *= gain;
     return samples;
+  };
+
+  // Linear fades; even with fades off a few ms ramp avoids a click when the cut lands mid-wave.
+  const applyFades = (samples, sampleRate, { fadeIn = true, fadeOut = true } = {}) => {
+    const n = samples.length;
+    if (!n) return samples;
+    const wall = n / sampleRate;
+    const long = Math.min(FADE_SEC, wall / 4);
+    const short = Math.min(DECLICK_SEC, wall / 4);
+    const lenIn = Math.floor((fadeIn ? long : short) * sampleRate);
+    const lenOut = Math.floor((fadeOut ? long : short) * sampleRate);
+    for (let i = 0; i < lenIn && i < n; i++) samples[i] *= i / lenIn;
+    for (let i = 0; i < lenOut && i < n; i++) samples[n - 1 - i] *= i / lenOut;
+    return samples;
+  };
+
+  // Lookahead brickwall limiter: gain dips smoothly before a peak and recovers slowly, so
+  // boosted volume (>100%) gets louder without hard clipping (the "crackle").
+  const limitPeaks = (samples, sampleRate, ceiling = PEAK_CEILING, { lookaheadMs = 3, releaseMs = 80 } = {}) => {
+    const n = samples.length;
+    if (!n || peakOf(samples) <= ceiling) return samples;
+    const L = Math.max(1, Math.round(sampleRate * lookaheadMs / 1000));
+    const reqAt = (j) => {
+      const a = Math.abs(samples[j]);
+      return a > ceiling ? ceiling / a : 1;
+    };
+    // m[i] = min(req[i-L .. i+L]) via a monotonic ring deque (only m is full-length).
+    const m = new Float32Array(n);
+    const cap = 2 * L + 3;
+    const dqI = new Int32Array(cap);
+    const dqV = new Float32Array(cap);
+    let head = 0, size = 0;
+    for (let j = 0; j < n + L; j++) {
+      if (j < n) {
+        const v = reqAt(j);
+        while (size && dqV[(head + size - 1) % cap] >= v) size--;
+        const at = (head + size) % cap;
+        dqI[at] = j;
+        dqV[at] = v;
+        size++;
+      }
+      const i = j - L;
+      if (i < 0) continue;
+      while (dqI[head] < i - L) { head = (head + 1) % cap; size--; }
+      m[i] = dqV[head];
+    }
+    // Box-average m over ±L/2: every term is ≤ req[i], so the result never overshoots.
+    const h = Math.max(1, L >> 1);
+    const rel = 1 - Math.exp(-1 / (sampleRate * releaseMs / 1000));
+    let sum = 0;
+    for (let k = 0; k <= Math.min(h, n - 1); k++) sum += m[k];
+    let g = 1;
+    for (let i = 0; i < n; i++) {
+      const a = Math.max(0, i - h);
+      const b = Math.min(n - 1, i + h);
+      g = Math.min(sum / (b - a + 1), g + (1 - g) * rel);
+      const v = samples[i] * g;
+      samples[i] = v > ceiling ? ceiling : v < -ceiling ? -ceiling : v;
+      if (i + h + 1 < n) sum += m[i + h + 1];
+      if (i - h >= 0) sum -= m[i - h];
+    }
+    return samples;
+  };
+
+  const resampleOffline = async (samples, sampleRate, rate) => {
+    const Offline = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
+    const length = Math.max(1, Math.ceil(samples.length / rate));
+    const ctx = new Offline(1, length, sampleRate);
+    const buf = ctx.createBuffer(1, samples.length, sampleRate);
+    buf.copyToChannel(samples, 0);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = rate;
+    src.connect(ctx.destination);
+    src.start(0);
+    return new Float32Array((await ctx.startRendering()).getChannelData(0));
+  };
+
+  // The exact clip that gets sent (and previewed): trim → gain → speed → fades → limiter.
+  // Rendered ahead of time so the realtime graph is a bare buffer → stream, with no
+  // per-quantum work that an overloaded audio device could glitch.
+  const renderClip = async (mono, sampleRate, opts = {}, resample = resampleOffline) => {
+    const rate = Math.min(2, Math.max(0.5, Number(opts.rate) || 1));
+    const start = Math.max(0, Math.floor((Number(opts.start) || 0) * sampleRate));
+    const endSec = opts.end == null ? mono.length / sampleRate : Number(opts.end);
+    const end = Math.min(mono.length, Math.max(start + 1, Math.ceil(endSec * sampleRate)));
+    const peak = opts.normalize === false ? 0 : (opts.peak ?? peakOf(mono));
+    const gain = Math.max(0, opts.volume ?? 1) * (peak > 0.00001 ? PEAK_TARGET / peak : 1);
+    let out = mono.slice(start, end);
+    for (let i = 0; i < out.length; i++) out[i] *= gain;
+    if (Math.abs(rate - 1) > 1e-6) out = await resample(out, sampleRate, rate);
+    applyFades(out, sampleRate, { fadeIn: opts.fadeIn !== false, fadeOut: opts.fadeOut !== false });
+    return limitPeaks(out, sampleRate, PEAK_CEILING);
   };
 
   const isAllowedSoundUrl = (value) => {
@@ -121,6 +229,12 @@
     mixToMono,
     silenceBounds,
     normalizePeak,
+    peakOf,
+    applyFades,
+    limitPeaks,
+    renderClip,
+    PEAK_TARGET,
+    PEAK_CEILING,
     isAllowedSoundUrl,
     parseCatalogPayload,
     isRecordingUi,

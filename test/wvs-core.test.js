@@ -18,6 +18,61 @@ assert.ok(bounds.endSec >= 0.78);
 const n = new Float32Array([0, 0.1, -0.2]);
 core.normalizePeak(n, 0.9);
 assert.ok(Math.abs(Math.max(...[...n].map(Math.abs)) - 0.9) < 1e-5);
+// Default target leaves headroom for Opus (-3 dBFS), below the limiter ceiling.
+assert.ok(Math.abs(core.peakOf(core.normalizePeak(new Float32Array([0.5, -1]))) - core.PEAK_TARGET) < 1e-6);
+assert.ok(core.PEAK_TARGET < core.PEAK_CEILING && core.PEAK_CEILING < 1);
+
+// Limiter: a 200% boost of a dense signal never exceeds the ceiling and stays loud.
+const lsr = 48000;
+const loud = new Float32Array(lsr);
+for (let i = 0; i < loud.length; i++) loud[i] = 1.6 * Math.sin(2 * Math.PI * 220 * i / lsr);
+core.limitPeaks(loud, lsr);
+assert.ok(core.peakOf(loud) <= core.PEAK_CEILING + 1e-6);
+assert.ok(core.peakOf(loud.subarray(lsr / 2)) > core.PEAK_CEILING * 0.95);
+// Below the ceiling the limiter is a no-op.
+const quiet = new Float32Array([0.1, -0.5, 0.7]);
+core.limitPeaks(quiet, lsr);
+assert.deepEqual([...quiet], [...new Float32Array([0.1, -0.5, 0.7])]);
+// A single spike is ducked smoothly: neighbours are attenuated, nothing is clipped flat.
+const spike = new Float32Array(2000).fill(0.5);
+spike[1000] = 2;
+core.limitPeaks(spike, lsr);
+assert.ok(spike[1000] <= core.PEAK_CEILING + 1e-6);
+assert.ok(spike[995] < 0.5 && spike[995] > 0.2);
+
+// Fades: edges reach zero even with fades off (de-click), interior untouched.
+const flat = () => new Float32Array(lsr).fill(0.5);
+const off = core.applyFades(flat(), lsr, { fadeIn: false, fadeOut: false });
+assert.equal(off[0], 0);
+assert.ok(off[off.length - 1] < 0.01);
+assert.equal(off[Math.floor(0.006 * lsr)], 0.5);
+const on = core.applyFades(flat(), lsr, { fadeIn: true, fadeOut: true });
+assert.ok(on[Math.floor(0.04 * lsr)] < 0.3);
+assert.equal(on[lsr / 2], 0.5);
+
+(async () => {
+  // renderClip: trim + normalize + volume, then limiter; rate goes through the resampler.
+  const src = new Float32Array(lsr * 2);
+  for (let i = 0; i < src.length; i++) src[i] = 0.25 * Math.sin(2 * Math.PI * 440 * i / lsr);
+  const clip = await core.renderClip(src, lsr, { start: 0.5, end: 1.5, volume: 1, fadeIn: false, fadeOut: false });
+  assert.equal(clip.length, lsr);
+  assert.ok(Math.abs(core.peakOf(clip) - core.PEAK_TARGET) < 0.01);
+  const boosted = await core.renderClip(src, lsr, { volume: 2 });
+  assert.ok(core.peakOf(boosted) <= core.PEAK_CEILING + 1e-6);
+  const raw = await core.renderClip(src, lsr, { normalize: false, volume: 1, fadeIn: false, fadeOut: false });
+  assert.ok(Math.abs(core.peakOf(raw) - 0.25) < 0.01);
+  let seen = 0;
+  const fast = await core.renderClip(src, lsr, { rate: 2 }, async (s, _sr, r) => {
+    seen = r;
+    return s.slice(0, Math.ceil(s.length / r));
+  });
+  assert.equal(seen, 2);
+  assert.equal(fast.length, lsr);
+  console.log('renderClip tests ok');
+})().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
 
 const mono = core.mixToMono([new Float32Array([1, 1]), new Float32Array([-1, 1])]);
 assert.equal(mono[0], 0);

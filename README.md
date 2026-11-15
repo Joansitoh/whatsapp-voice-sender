@@ -30,7 +30,11 @@ npm install
 npm run build
 ```
 
-This minifies JS, copies assets, and produces a zip in the project root. Load `dist/` as an unpacked extension, or upload the zip to the Chrome Web Store.
+`build.js` asks whether to bump the version (manifest + package.json) and zips `extension/` into `outputs/whatsapp-voice-sender-v<version>-<branch>-<hash>.zip`, ready for the Chrome Web Store. There is no minification step.
+
+```bash
+npm test   # unit tests for js/wvs-core.js (audio DSP + matching helpers)
+```
 
 ## Usage
 
@@ -48,10 +52,11 @@ This minifies JS, copies assets, and produces a zip in the project root. Load `d
 Audio file (base64)
       │
       ▼
-injector.js decodes via AudioContext
+injector.js decodes, mixes to mono and pre-renders the clip
+(trim → normalize to -3 dBFS → volume → speed → fades → limiter ≤ -1 dBFS)
       │
       ▼
-BufferSource → GainNode → MediaStreamDestination
+BufferSource → MediaStreamDestination  (device-less AudioContext unless "listen" is on)
       │                        │
       ▼                        ▼
 Optional speaker output   getUserMedia / MediaRecorder intercept
@@ -63,10 +68,17 @@ Optional speaker output   getUserMedia / MediaRecorder intercept
                          Auto-stop + send on audio end
 ```
 
-The content script is split into three files that share a `window.wvs` namespace:
+The content script is split into files that share a `window.wvs` namespace:
+- `js/wvs-core.js` — pure helpers shared by every context (DSP, `renderClip`, icon/label scoring); unit-tested
 - `js/dom-helpers.js` — WhatsApp DOM selectors and utility functions
-- `js/trim-dialog.js` — audio waveform visualization and trim dialog
+- `js/trim-dialog.js` — waveform, trim dialog and preview (same `renderClip` as the send path)
+- `js/library.js` — sound library, favorites/recents, uploads, toasts
+- `js/whatsnew.js` — "What's new" dialog fed by `js/changelog.json`
 - `js/content.js` — orchestration: send flow, button injection, bootstrap
+
+### Audio quality
+
+The clip is rendered offline before recording, so the realtime graph does no per-sample work. Peaks are normalized to -3 dBFS (headroom for WhatsApp's low-bitrate Opus, which otherwise overshoots and crackles on playback) and a lookahead limiter caps them at -1 dBFS when volume is above 100%. When Chrome supports `AudioContext({ sinkId: { type: 'none' } })`, the send runs without touching the output device, so speaker-driver underruns (Bluetooth, PipeWire, Windows enhancements) can't get into the note; it falls back to the normal device if that context doesn't advance.
 
 The injector script (`js/injector.js`) runs in the page's main world to intercept `navigator.mediaDevices.getUserMedia` and `window.MediaRecorder`, replacing the real microphone stream with the audio file's stream.
 
@@ -78,18 +90,23 @@ whatsapp-voice-sender/
 │   ├── manifest.json          # MV3 manifest
 │   ├── popup.html             # Extension popup UI
 │   ├── js/
+│   │   ├── wvs-core.js        # Pure shared helpers (DSP, scoring) — tested
 │   │   ├── dom-helpers.js     # WhatsApp DOM selectors + utility functions
 │   │   ├── trim-dialog.js     # Audio trim dialog (waveform, drag, preview)
+│   │   ├── library.js         # Sound library, favorites, uploads
+│   │   ├── whatsnew.js        # "What's new" dialog
 │   │   ├── content.js         # Content script orchestration (send flow, button injection)
 │   │   ├── injector.js        # Page script (getUserMedia/MediaRecorder interception)
-│   │   └── popup.js           # Popup i18n initialization
+│   │   ├── background.js      # Service worker: catalog search, downloads, shortcut
+│   │   └── popup.js           # Popup settings
 │   ├── css/
 │   │   └── content.css        # Inline button + trim dialog styles
 │   ├── svg/                   # Icons for the inline button
 │   ├── _locales/              # i18n messages (en, es)
 │   └── icons/                 # Extension icons (16/32/48/128px)
-├── build.js                   # Build script (minify + zip)
-├── package-extension.bat      # Packaging script for Windows
+├── build.js                   # Version bump + zip to outputs/
+├── store-assets/              # Chrome Web Store image renderer
+├── test/                      # Unit tests (npm test)
 ├── package.json
 └── README.md
 ```

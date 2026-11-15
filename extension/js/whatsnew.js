@@ -17,13 +17,21 @@
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   }[c]));
 
-  const dismiss = (ver) => chrome.storage.local.set({ lastSeenVersion: ver }).catch(() => {});
+  const dismiss = async (ver) => {
+    try { await chrome.storage.local.set({ lastSeenVersion: ver }); } catch {}
+  };
 
   window.wvs.showWhatsNew = async () => {
     const t = window.wvs.t;
     if (document.getElementById('wvs-news-overlay')) return;
+    if (window.wvs.alive && !window.wvs.alive()) return;
     const ver = chrome.runtime.getManifest().version;
-    const { lastSeenVersion } = await chrome.storage.local.get('lastSeenVersion');
+    let lastSeenVersion;
+    try {
+      ({ lastSeenVersion } = await chrome.storage.local.get('lastSeenVersion'));
+    } catch {
+      return;
+    }
     const last = lastSeenVersion || '0.0.0';
     if (cmpVer(ver, last) <= 0) return;
 
