@@ -113,9 +113,8 @@
     const mono = window.wvs.mixToMono(channels);
     const sampleRate = audioBuffer.sampleRate;
     const duration = audioBuffer.duration;
-    let peak = 0;
-    for (let i = 0; i < mono.length; i++) peak = Math.max(peak, Math.abs(mono[i]));
-    const normGain = peak > 0.00001 ? 0.9 / peak : 1;
+    const peak = window.wvs.peakOf(mono);
+    const normGain = peak > 0.00001 ? window.wvs.PEAK_TARGET / peak : 1;
     const sil = window.wvs.silenceBounds(mono, sampleRate, 0.012, 40);
     let sFrac = 0, eFrac = 1;
     let viewStart = 0, viewEnd = 1;
@@ -266,7 +265,7 @@
     };
 
     let prevCtx = null, prevSrc = null, prevGain = null, prevAnim = null, prevEndTimer = null, playing = false;
-    let prevStartAt = 0, prevWall = 0, prevFade = 0;
+    let prevStartAt = 0, prevWall = 0, prevVol = 1;
 
     const stopPreview = () => {
       if (prevSrc)  { try { prevSrc.onended = null; prevSrc.stop(); } catch {} prevSrc = null; }
@@ -281,14 +280,8 @@
       playPath.setAttribute('d', 'M8 5v14l11-7z');
     };
 
-    const scheduleFadeOut = (from) => {
-      if (fx.fadeOut && prevWall > prevFade) {
-        prevGain.gain.setValueAtTime(vol, Math.max(from, prevStartAt + prevWall - prevFade));
-        prevGain.gain.linearRampToValueAtTime(0.0001, prevStartAt + prevWall);
-      }
-    };
-
-    const startPreview = async () => {
+    // Same renderer as the send path, so the preview is exactly what WhatsApp records.
+    const startPreview = async (offset = 0) => {
       if (playing) return;
       playing = true;
       playBtn.classList.add('wvs-playing');
@@ -297,31 +290,39 @@
       const ctx = new AudioContext();
       prevCtx = ctx;
       try { if (ctx.state === 'suspended') await ctx.resume(); } catch {}
+      const sf = sFrac, ef = eFrac;
+      prevVol = vol;
+      let samples;
+      try {
+        samples = await window.wvs.renderClip(mono, sampleRate, {
+          start: sf * duration,
+          end: ef * duration,
+          rate,
+          volume: vol,
+          peak,
+          normalize: fx.normalize,
+          fadeIn: fx.fadeIn,
+          fadeOut: fx.fadeOut,
+        });
+      } catch (err) {
+        LOG('preview render failed', err);
+        if (prevCtx === ctx) stopPreview();
+        return;
+      }
       if (prevCtx !== ctx) return;
-      const buf = ctx.createBuffer(1, mono.length, sampleRate);
-      buf.copyToChannel(mono, 0);
-      if (fx.normalize) window.wvs.normalizePeak(buf.getChannelData(0), 0.9);
+      const buf = ctx.createBuffer(1, samples.length, sampleRate);
+      buf.copyToChannel(samples, 0);
       prevSrc = ctx.createBufferSource();
       prevSrc.buffer = buf;
-      prevSrc.playbackRate.value = rate;
       prevGain = ctx.createGain();
       prevSrc.connect(prevGain).connect(ctx.destination);
 
-      const content = Math.max(0.05, (eFrac - sFrac) * duration);
-      prevWall = content / rate;
-      prevStartAt = ctx.currentTime;
-      prevFade = Math.min(0.08, prevWall / 4);
-      if (fx.fadeIn) {
-        prevGain.gain.setValueAtTime(0.0001, prevStartAt);
-        prevGain.gain.linearRampToValueAtTime(vol, prevStartAt + prevFade);
-      } else {
-        prevGain.gain.setValueAtTime(vol, prevStartAt);
-      }
-      scheduleFadeOut(prevStartAt);
-      prevSrc.start(prevStartAt, sFrac * duration, content);
+      prevWall = buf.duration;
+      const from = Math.min(Math.max(0, offset), Math.max(0, prevWall - 0.05));
+      prevStartAt = ctx.currentTime - from;
+      prevSrc.start(0, from);
       playhead.style.display = 'block';
 
-      const sf = sFrac, ef = eFrac;
       const tick = () => {
         if (!playing || !prevCtx) return;
         const pct      = Math.min((prevCtx.currentTime - prevStartAt) / prevWall, 1);
@@ -338,13 +339,14 @@
       };
       prevAnim = requestAnimationFrame(tick);
       prevSrc.onended = stopPreview;
-      prevEndTimer = setTimeout(stopPreview, Math.ceil((prevWall + 0.2) * 1000));
+      prevEndTimer = setTimeout(stopPreview, Math.ceil((prevWall - from + 0.2) * 1000));
     };
 
-    const restartPreview = () => {
+    const restartPreview = (keepPosition = false) => {
       if (!playing) return;
+      const pos = keepPosition && prevCtx ? prevCtx.currentTime - prevStartAt : 0;
       stopPreview();
-      startPreview();
+      startPreview(pos);
     };
 
     paintChips();
@@ -382,17 +384,16 @@
       fx.vol = vol;
       window.wvs.volume = vol;
       if (window.wvs.settings) window.wvs.settings.volume = vol;
-      if (prevGain && prevCtx) {
-        const now = prevCtx.currentTime;
-        prevGain.gain.cancelScheduledValues(now);
-        prevGain.gain.setValueAtTime(vol, now);
-        scheduleFadeOut(now);
-      }
+      // Instant feedback while dragging; the exact (limited) render follows on release.
+      if (prevGain) prevGain.gain.value = vol / prevVol;
       paintSlider();
       redraw();
     });
     // Persist once per drag; storage.sync allows ~120 writes/minute.
-    volInput.addEventListener('change', () => persist({ volume: vol }));
+    volInput.addEventListener('change', () => {
+      persist({ volume: vol });
+      restartPreview(true);
+    });
 
     const GRAB = 10;
     let dragging = null, dragRefX = 0, dragRefSF = 0, dragRefEF = 0, dragRefVS = 0, dragRefVE = 1;

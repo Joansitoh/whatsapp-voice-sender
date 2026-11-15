@@ -10,8 +10,12 @@
   } = window.wvs;
 
   // After an extension update/reload this old content script keeps running but can't talk to Chrome.
-  const alive = () => Boolean(chrome.runtime?.id);
+  const alive = () => {
+    try { return Boolean(chrome.runtime?.id); } catch { return false; }
+  };
   window.wvs.alive = alive;
+  // chrome.i18n can throw once the context is invalidated, so resolve this up front.
+  const RELOAD_MSG = t('err_reload');
 
   const loadSettings = async () => {
     window.wvs.settings = { ...window.wvs.DEFAULTS };
@@ -55,6 +59,8 @@
     if (!findMicButton()) return fail('err_no_chat');
 
     sending = true;
+    // The button is hidden while recording; skip DOM scans so the page stays responsive.
+    document.getElementById('wvs-btn-wrap')?.classList.add('wvs-hidden');
     const sendId = `wvs-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
     return new Promise((resolve) => {
@@ -145,12 +151,18 @@
     } catch {}
   };
 
+  let stopUi = () => {};
   const handleCheckAndInject = () => {
     const existing = document.getElementById('wvs-btn-wrap');
     if (!alive()) {
-      existing?.remove();
+      // Orphaned after an extension update: stop all work but leave the button in place,
+      // so a click explains that WhatsApp needs a reload instead of the button vanishing.
+      stopUi();
+      existing?.classList.add('wvs-stale');
+      existing?.querySelector('#wvs-fab-btn')?.setAttribute('title', RELOAD_MSG);
       return;
     }
+    if (sending) return;
     const input = findComposeInput();
     const typing = Boolean(input && composeHasText(input));
     const recording = Boolean(findRecordingBar());
@@ -207,7 +219,7 @@
       e.preventDefault();
       e.stopPropagation();
       if (!alive()) {
-        window.wvs.toast(t('err_reload'), 'err');
+        window.wvs.toast(RELOAD_MSG, 'err');
         return;
       }
       window.wvs.openLibrary();
@@ -219,7 +231,7 @@
     const file = [...(files || [])].find((f) => isAudioFile(f));
     if (!file || !findFooter()) return;
     e.preventDefault();
-    if (!alive()) return window.wvs.toast(t('err_reload'), 'err');
+    if (!alive()) return window.wvs.toast(RELOAD_MSG, 'err');
     if (!file.size || file.size > MAX_UPLOAD_BYTES) return window.wvs.toast(t('err_too_big'), 'err');
     await handleShowTrimDialog(file, await blobToBase64(file));
   };
@@ -229,16 +241,8 @@
   document.addEventListener('drop', (e) => takeAudio(e.dataTransfer?.files, e));
   document.addEventListener('paste', (e) => takeAudio(e.clipboardData?.files, e));
 
-  chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-    if (message.action === 'openLibrary') {
-      window.wvs.openLibrary();
-      return;
-    }
-    if (message.action !== 'sendVoiceNote') return;
-    handleSendVoiceNote(message.audioData, message.mimeType, message.volume ?? window.wvs.volume)
-      .then(sendResponse)
-      .catch((err) => sendResponse({ success: false, error: err.message }));
-    return true;
+  chrome.runtime.onMessage.addListener((message) => {
+    if (message?.action === 'openLibrary') window.wvs.openLibrary();
   });
 
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -249,14 +253,20 @@
   const startUi = () => {
     // Throttle, not debounce: WhatsApp mutates constantly and a debounce could never fire.
     let pending = null;
-    new MutationObserver(() => {
+    const observer = new MutationObserver(() => {
       pending ||= setTimeout(() => {
         pending = null;
         handleCheckAndInject();
       }, 250);
-    }).observe(document.body, { childList: true, subtree: true });
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
     setTimeout(handleCheckAndInject, 800);
-    setInterval(handleCheckAndInject, 5000);
+    const interval = setInterval(handleCheckAndInject, 5000);
+    stopUi = () => {
+      observer.disconnect();
+      clearInterval(interval);
+      clearTimeout(pending);
+    };
     setTimeout(() => window.wvs.showWhatsNew?.(), 1600);
   };
 
