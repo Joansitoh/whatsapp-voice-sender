@@ -10,6 +10,9 @@ const ROOT = __dirname;
 const SRC  = path.join(ROOT, 'extension');
 const OUT  = path.join(ROOT, 'outputs');
 
+// CI builds: no version prompt, and a file name without branch and commit.
+const RELEASE = process.argv.includes('--release');
+
 function checkPrerequisites() {
   try { execSync('git --version', { stdio: 'ignore' }); }
   catch { console.error('[build] ERROR: git is not available in PATH.'); process.exit(1); }
@@ -100,10 +103,11 @@ function zipExtension() {
   const archiver = require('archiver');
   const manifest = JSON.parse(fs.readFileSync(path.join(SRC, 'manifest.json'), 'utf8'));
   const version  = manifest.version ?? 'unknown';
-  const { branch, hash } = gitInfo();
 
   fs.mkdirSync(OUT, { recursive: true });
-  const zipName = `whatsapp-voice-sender-v${version}-${branch}-${hash}.zip`;
+  const { branch, hash } = gitInfo();
+  const suffix  = RELEASE ? '' : `-${branch}-${hash}`;
+  const zipName = `whatsapp-voice-sender-v${version}${suffix}.zip`;
   const zipPath = path.join(OUT, zipName);
   if (fs.existsSync(zipPath)) fs.rmSync(zipPath);
 
@@ -127,7 +131,7 @@ function zipExtension() {
   checkPrerequisites();
   const t0 = Date.now();
   try {
-    await askVersionBump();
+    if (!RELEASE) await askVersionBump();
     await zipExtension();
     console.log(`\n[build] Done in ${Date.now() - t0} ms`);
   } catch (err) {

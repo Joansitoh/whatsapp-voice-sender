@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.5.0",
+    "items": [
+      {
+        "icon": "sliders",
+        "preview": "sliders",
+        "title_es": "También en WhatsApp de escritorio",
+        "title_en": "Now in WhatsApp Desktop too",
+        "es": "Voice Sender ya funciona en la app de WhatsApp para Windows, con su propio instalador y sin permisos de administrador.",
+        "en": "Voice Sender now works in the WhatsApp app for Windows, with its own installer and no administrator rights."
+      },
+      {
+        "icon": "sliders",
+        "preview": "sliders",
+        "title_es": "Ajustes en la biblioteca",
+        "title_en": "Settings in the library",
+        "es": "El botón de ajustes de la biblioteca reúne normalizar, fundidos, recortar silencio y escuchar al enviar.",
+        "en": "The settings button in the library holds normalize, fades, silence trim and listen while sending."
+      }
+    ]
+  },
+  {
     "version": "1.4.1",
     "items": [
       {

@@ -3,15 +3,7 @@
 
   const LOGO = '<svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor"><path d="M19.946 1.677a1 1 0 0 0-1.893 0l-.129.378a3 3 0 0 1-1.87 1.87l-.377.129a1 1 0 0 0 0 1.892l.378.13a3 3 0 0 1 1.87 1.869l.128.378a1 1 0 0 0 1.893 0l.13-.378a3 3 0 0 1 1.869-1.87l.378-.129a1 1 0 0 0 0-1.892l-.378-.13a3 3 0 0 1-1.87-1.869zM12 2a5 5 0 0 0-5 5v5a5 5 0 0 0 10 0v-2a1 1 0 1 0-2 0v2a3 3 0 0 1-6 0V7a3 3 0 0 1 3.75-2.906a1 1 0 1 0 .5-1.936A5 5 0 0 0 12 2m1 17.938a8.004 8.004 0 0 0 6.919-6.796a1 1 0 0 0-1.98-.284a6.002 6.002 0 0 1-11.878 0a1 1 0 0 0-1.98.284A8.004 8.004 0 0 0 11 19.938V21a1 1 0 1 0 2 0z"/></svg>';
 
-  const cmpVer = (a, b) => {
-    const pa = String(a || '0').split('.').map(Number);
-    const pb = String(b || '0').split('.').map(Number);
-    for (let i = 0; i < 3; i++) {
-      const d = (pa[i] || 0) - (pb[i] || 0);
-      if (d) return d;
-    }
-    return 0;
-  };
+  const cmpVer = window.wvs.compareVersions;
 
   const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',

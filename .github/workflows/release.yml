@@ -1,0 +1,35 @@
+# Push a tag such as v1.5.0 to publish a release with the Chrome zip and the desktop installer.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check that the tag matches the extension version
+        shell: bash
+        run: |
+          version=$(node -p "require('./extension/manifest.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match manifest version $version"
+            exit 1
+          fi
+      - run: npm install
+      - run: npm test
+      - run: npm run build -- --release
+      - run: npm run build:setup
+      - name: Publish the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" outputs/whatsapp-voice-sender-*.zip outputs/setup/VoiceSenderSetup.exe --title "$GITHUB_REF_NAME" --generate-notes

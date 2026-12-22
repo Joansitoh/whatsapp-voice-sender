@@ -28,6 +28,8 @@
     return lib;
   };
 
+  const RELEASES_URL = 'https://github.com/Joansitoh/whatsapp-voice-sender/releases/latest';
+
   let closeActive = null;
 
   window.wvs.toast = (message, kind = 'info') => {
@@ -75,11 +77,20 @@
                 </button>
               </div>
             </div>
+            <button type="button" id="wvs-lib-settings" aria-label="${t('lib_settings')}" title="${t('lib_settings')}" aria-expanded="false" aria-controls="wvs-lib-prefs">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 17v2h6v-2zM3 5v2h10V5zm10 16v-2h8v-2h-8v-2h-2v6zM7 9v2H3v2h4v2h2V9zm14 4v-2H11v2zm-6-4h2V7h4V5h-4V3h-2z"/></svg>
+            </button>
             <button type="button" id="wvs-lib-close" aria-label="${t('trim_cancel')}">✕</button>
           </div>
           <input id="wvs-lib-file" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac" multiple hidden>
           <input id="wvs-lib-dir" type="file" webkitdirectory multiple hidden>
         </header>
+        <div id="wvs-lib-prefs" class="wvs-lib-prefs" hidden>
+          <p>${t('popup_settings')}</p>
+          <div class="wvs-fx">${window.wvs.SETTINGS.map(([key, label]) => `
+            <button type="button" class="wvs-fx-row" role="switch" data-key="${key}"><span>${t(label)}</span><i class="wvs-sw"></i></button>`).join('')}
+          </div>
+        </div>
         <div class="wvs-lib-search">
           <input id="wvs-lib-q" type="search" placeholder="${t('lib_search')}" autocomplete="off">
         </div>
@@ -90,6 +101,7 @@
           <span class="wvs-lib-ink" aria-hidden="true"></span>
         </nav>
         <div id="wvs-lib-list" class="wvs-lib-list wvs-swap">${t('lib_loading')}</div>
+        <a id="wvs-lib-update" class="wvs-lib-update" href="${RELEASES_URL}" target="_blank" rel="noopener" hidden></a>
       </div>`;
     (document.getElementById('app') || document.body).appendChild(overlay);
     const place = () => {
@@ -146,6 +158,44 @@
     window.addEventListener('keydown', onKey, true);
     overlay.querySelector('#wvs-lib-close').onclick = () => close();
     overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+
+    // Same switches as the toolbar popup, which WhatsApp Desktop has no way to open.
+    const prefs = overlay.querySelector('#wvs-lib-prefs');
+    const btnSettings = overlay.querySelector('#wvs-lib-settings');
+    const paintPrefs = () => prefs.querySelectorAll('[data-key]').forEach((row) => {
+      const on = Boolean(window.wvs.settings?.[row.dataset.key] ?? window.wvs.DEFAULTS[row.dataset.key]);
+      row.classList.toggle('on', on);
+      row.setAttribute('aria-checked', String(on));
+    });
+    btnSettings.onclick = () => {
+      const open = prefs.hidden;
+      paintPrefs();
+      prefs.hidden = !open;
+      btnSettings.setAttribute('aria-expanded', String(open));
+      overlay.querySelector('#wvs-lib').classList.toggle('wvs-prefs-open', open);
+    };
+    prefs.addEventListener('click', async (e) => {
+      const row = e.target.closest('[data-key]');
+      if (!row) return;
+      const { key } = row.dataset;
+      const value = !row.classList.contains('on');
+      try {
+        await chrome.storage.sync.set({ [key]: value });
+        window.wvs.settings = { ...window.wvs.DEFAULTS, ...window.wvs.settings, [key]: value };
+      } catch (err) {
+        window.wvs.toast(err.message, 'err');
+      }
+      paintPrefs();
+    });
+
+    const showUpdate = async () => {
+      const { version } = await ask({ type: 'wvs_update' });
+      if (!version) return;
+      const link = overlay.querySelector('#wvs-lib-update');
+      link.textContent = t('lib_update').replace('__V__', version);
+      link.hidden = false;
+    };
+    showUpdate();
 
     const escape = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const confirmDel = ({ title, bodyHtml }) => new Promise((resolve) => {

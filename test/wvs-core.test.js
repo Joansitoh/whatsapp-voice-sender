@@ -8,6 +8,11 @@ assert.ok(core.scoreMicControl({ icons: ['mic-outlined'], labels: [] }) >= 2);
 assert.equal(core.scoreMicControl({ icons: ['send'], labels: ['send'] }), 0);
 assert.ok(core.scoreMicControl({ icons: [], labels: ['voice message'] }) >= 1);
 
+assert.ok(core.compareVersions('1.10.0', '1.9.9') > 0);
+assert.ok(core.compareVersions('v1.5.0', '1.5.0') === 0);
+assert.ok(core.compareVersions('', '1.5.0') < 0);
+assert.ok(core.SETTINGS.every(([key]) => key in core.DEFAULTS));
+
 const sr = 1000;
 const data = new Float32Array(1000);
 for (let i = 200; i < 800; i++) data[i] = 0.5;

@@ -223,6 +223,26 @@
     return (items || []).filter((item) => foldText(item?.title).includes(needle));
   };
 
+  // Global send settings, in display order: [storage key, i18n label].
+  const SETTINGS = [
+    ['normalize', 'opt_normalize'],
+    ['fadeIn', 'opt_fade_in'],
+    ['fadeOut', 'opt_fade_out'],
+    ['silenceTrim', 'opt_silence'],
+    ['listen', 'opt_listen'],
+  ];
+
+  const compareVersions = (a, b) => {
+    const parts = (v) => String(v || '0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+    const pa = parts(a);
+    const pb = parts(b);
+    for (let i = 0; i < 3; i++) {
+      const diff = (pa[i] || 0) - (pb[i] || 0);
+      if (diff) return diff;
+    }
+    return 0;
+  };
+
   return {
     foldText,
     scoreMicControl,
@@ -243,5 +263,7 @@
     MAX_UPLOAD_BYTES,
     filterLibItems,
     DEFAULTS,
+    SETTINGS,
+    compareVersions,
   };
 });

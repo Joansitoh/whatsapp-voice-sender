@@ -43,6 +43,8 @@
   "toast_downloading": { "message": "Descargando sonido…" },
   "toast_download_fail": { "message": "No se pudo descargar ese sonido." },
   "toast_upload_fail": { "message": "No se pudo subir ese audio." },
+  "lib_settings": { "message": "Ajustes" },
+  "lib_update": { "message": "Nueva versión __V__. Descargar" },
   "opt_normalize": { "message": "Normalizar volumen" },
   "opt_fade_in": { "message": "Entrada suave" },
   "opt_fade_out": { "message": "Salida suave" },

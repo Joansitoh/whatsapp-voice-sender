@@ -5,7 +5,7 @@
 <h1 align="center">WhatsApp Voice Sender</h1>
 
 <p align="center">
-  <strong>Send any audio file as a native voice note on WhatsApp Web.</strong><br>
+  <strong>Send any audio file as a native voice note, on WhatsApp Web and WhatsApp Desktop for Windows.</strong><br>
   Sound library, waveform trimming, volume, speed and pitch, right inside your chats.
 </p>
 
@@ -13,6 +13,7 @@
   <a href="extension/manifest.json"><img src="https://img.shields.io/github/manifest-json/v/Joansitoh/whatsapp-voice-sender?filename=extension%2Fmanifest.json&label=version&color=21c063" alt="Version"></a>
   <img src="https://img.shields.io/badge/Manifest-V3-21c063" alt="Manifest V3">
   <img src="https://img.shields.io/badge/Chrome-extension-4285F4?logo=googlechrome&logoColor=white" alt="Chrome extension">
+  <img src="https://img.shields.io/badge/WhatsApp_Desktop-Windows-0078D4" alt="WhatsApp Desktop for Windows">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
 </p>
 
@@ -22,7 +23,8 @@
   <a href="#usage">Usage</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#development">Development</a> ·
-  <a href="#privacy">Privacy</a>
+  <a href="#privacy">Privacy</a> ·
+  <a href="#troubleshooting">Troubleshooting</a>
 </p>
 
 <p align="center">
@@ -31,24 +33,24 @@
 
 ## Why
 
-WhatsApp Web only lets you send voice notes by recording them live. Sharing an audio file attaches it as a document, and the recipient sees a file instead of a voice note. **WhatsApp Voice Sender** feeds the file through a virtual microphone so WhatsApp records it as if you had spoken it. The recipient gets a regular voice note, with the waveform and the play button they expect.
+WhatsApp only lets you send voice notes by recording them live. If you attach an audio file, the other person gets a file. **WhatsApp Voice Sender** plays the file into a virtual microphone, so WhatsApp records it as if you had spoken it. The other person gets a regular voice note, with its waveform and play button.
 
 ## Features
 
 | | |
 |---|---|
-| 🎙️ **Native voice notes** | Audio is played into a virtual microphone and recorded by WhatsApp itself. No re-uploading, no attachments. |
+| 🎙️ **Native voice notes** | WhatsApp itself records the audio. Nothing is sent as an attachment. |
 | 📚 **Sound library** | Trending clips, search, favorites and recents in a panel next to the chat. |
-| ✂️ **Waveform trimming** | Drag the start and end handles, zoom, and preview (spacebar plays and pauses). |
-| 🔊 **Volume up to 200%** | Peak normalization and a lookahead limiter keep loud clips from distorting. |
-| 🐿️ **Speed & pitch** | 0.75× to 2×, from a deep voice to a chipmunk voice. The preview matches what gets sent. |
-| 🖱️ **Drag & drop / paste** | Drop or paste an audio file straight into the chat. |
-| ⌨️ **Keyboard shortcut** | `Alt+Shift+V` opens the library from anywhere. You can rebind it at `chrome://extensions/shortcuts`. |
+| 📁 **Your own sounds** | Upload files or whole folders, or drop or paste an audio file into the chat. |
+| ✂️ **Waveform trimming** | Drag the start and end handles, zoom, and preview. The spacebar plays and pauses. |
+| 🔊 **Volume up to 200%** | Loud clips are normalized and limited so they don't distort. |
+| 🐿️ **Speed and pitch** | From 0.75× (deep voice) to 2× (chipmunk). The preview matches what gets sent. |
 | 🎧 **Listen mode** | Optionally hear the audio while it is being recorded. |
-| ⚡ **Auto-send** | Recording stops and the note is sent as soon as the audio ends. |
-| 🌍 **Localized** | English and Spanish. |
+| ⚡ **Sends itself** | After you click Send, the note goes out as soon as the audio ends. |
+| ⌨️ **Keyboard shortcut** | `Alt+Shift+V` opens the library. |
+| 🌍 **Two languages** | English and Spanish. |
 
-Supported formats: **MP3, WAV, OGG, M4A, AAC, FLAC**, and anything else the Web Audio API can decode.
+It accepts **MP3, WAV, OGG, M4A, AAC, FLAC** and any other format the browser can decode, up to 12 MB per file.
 
 ## Screenshots
 
@@ -79,27 +81,39 @@ Supported formats: **MP3, WAV, OGG, M4A, AAC, FLAC**, and anything else the Web 
 
 ## Installation
 
-### From source (developer mode)
+### WhatsApp Desktop (Windows)
 
-1. Download or clone this repository:
-   ```bash
-   git clone https://github.com/Joansitoh/whatsapp-voice-sender.git
-   ```
-2. Open `chrome://extensions` in Chrome.
-3. Turn on **Developer mode** (toggle in the top-right corner).
-4. Click **Load unpacked** and select the `extension/` folder.
-5. Open or reload [WhatsApp Web](https://web.whatsapp.com).
+You need Windows 10 or 11 and [WhatsApp from the Microsoft Store](https://apps.microsoft.com/detail/9NKSQGP7F2NH), opened at least once. **You don't need administrator rights**: it is installed for your user only.
+
+**With one command.** Open PowerShell and run:
+
+```powershell
+irm https://raw.githubusercontent.com/Joansitoh/whatsapp-voice-sender/main/install.ps1 | iex
+```
+
+**With the installer.** Download `VoiceSenderSetup.exe` from the [latest release](https://github.com/Joansitoh/whatsapp-voice-sender/releases/latest) and open it. The file is not signed, so Windows may show "Windows protected your PC". To continue, click **More info** and then **Run anyway**.
+
+Both close WhatsApp and open it again, so finish any call or unsent message first.
+
+- **Update:** the library tells you when there is a new version. Run the command or the new installer again. Your sounds and settings are kept.
+- **Uninstall:** go to **Windows Settings > Apps > Installed apps > WhatsApp Voice Sender**. This also deletes your sound library.
+
+### Chrome (WhatsApp Web)
+
+1. Download `whatsapp-voice-sender-v<version>.zip` from the [latest release](https://github.com/Joansitoh/whatsapp-voice-sender/releases/latest) and unzip it, or clone this repository.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and select the unzipped folder, or `extension/` if you cloned the repository.
+4. Open or reload [WhatsApp Web](https://web.whatsapp.com).
 
 ## Usage
 
-1. Open [WhatsApp Web](https://web.whatsapp.com) and select a conversation.
-2. Click the **Voice Sender** button in the compose toolbar, next to the mic. You can also press `Alt+Shift+V`.
-3. Choose a sound from the library, or upload, drag or paste your own audio file.
-4. Optionally trim the clip and adjust volume, speed or pitch.
-5. Click **Send**. The extension takes over the microphone, WhatsApp records the clip, and the note is sent automatically when playback ends.
+1. Open a chat and leave the message box empty. WhatsApp hides the mic button while there is text in it.
+2. Click the **Voice Sender** button next to the mic, or press `Alt+Shift+V`.
+3. Choose a sound from the library, or upload, drop or paste your own.
+4. Trim it and adjust volume, speed or pitch if you want.
+5. Click **Send**. WhatsApp records the clip and the note is sent when it ends.
 
-> [!TIP]
-> Leave the message box empty before sending. WhatsApp hides the mic button while there is text in it.
+The settings button at the top of the library sets the defaults for every note: normalize volume, fade in, fade out, trim silence, and listen while sending. In Chrome, they are also in the extension's toolbar popup, and you can change the shortcut at `chrome://extensions/shortcuts`.
 
 ## How it works
 
@@ -123,7 +137,7 @@ Optional speaker output   getUserMedia / MediaRecorder intercept
                          Auto-stop + send on audio end
 ```
 
-The injector script (`js/injector.js`) runs in the page's main world and intercepts `navigator.mediaDevices.getUserMedia` and `window.MediaRecorder`. It replaces the real microphone stream with the audio file's stream, so WhatsApp's own recorder produces the voice note.
+`js/injector.js` runs in the page and intercepts `getUserMedia` and `MediaRecorder`. While a note is being sent, WhatsApp receives the audio file instead of the microphone. The rest of the time, your microphone works as usual.
 
 ### Audio quality
 
@@ -131,86 +145,74 @@ The clip is rendered offline before recording, so the realtime graph does no per
 
 When Chrome supports `AudioContext({ sinkId: { type: 'none' } })`, the send runs without touching the output device. That way, speaker-driver underruns (Bluetooth, PipeWire, Windows audio enhancements) can't get into the note. If that context doesn't advance, it falls back to the normal output device.
 
-### Resilience to WhatsApp updates
+### WhatsApp Desktop
 
-Selectors are layered: stable attributes come first, then language-independent icon and label scoring. If the native button can't be cloned, a plain fallback button is used instead. If a WhatsApp update hides the inline button anyway, the keyboard shortcut and the popup still open the library.
+WhatsApp for Windows is WhatsApp Web inside Microsoft Edge WebView2, so both platforms run the same extension. The installer:
+
+1. Copies the extension to `%LOCALAPPDATA%\WhatsAppVoiceSender`.
+2. Registers it in WhatsApp's WebView2 profile with the official [`AddBrowserExtensionAsync`](https://learn.microsoft.com/dotnet/api/microsoft.web.webview2.core.corewebview2profile.addbrowserextensionasync) API. WebView2 remembers it, so it loads however you open WhatsApp.
+3. Adds an entry to Windows' installed apps so you can uninstall it.
+
+It doesn't modify WhatsApp's program files, open debugging ports or change system settings.
+
+### When WhatsApp changes
+
+The extension finds WhatsApp's buttons by stable attributes first, and then by icons and labels in several languages. If it can't place its own button, the keyboard shortcut still opens the library.
 
 ## Development
 
-Requires [Node.js](https://nodejs.org).
+You need [Node.js](https://nodejs.org), and the [.NET SDK](https://dotnet.microsoft.com/download) 8 or later for the desktop installer.
 
 ```bash
 npm install
-npm test               # unit tests for js/wvs-core.js (audio DSP + matching helpers)
-npm run build          # optional version bump, then zip to outputs/
-npm run store-assets   # render Chrome Web Store images to store-assets/png/
+npm test               # audio processing and matching helpers
+npm run build          # asks for a version bump, then zips extension/ into outputs/
+npm run build:setup    # builds outputs/setup/VoiceSenderSetup.exe (Windows)
+npm run test:setup     # installs, updates and uninstalls in a temporary profile (Windows)
+npm run store-assets   # renders the Chrome Web Store images
 ```
 
-`build.js` asks whether to bump the version (in `manifest.json` and `package.json`). It then zips `extension/` into `outputs/whatsapp-voice-sender-v<version>-<branch>-<hash>.zip`, ready for the Chrome Web Store. There is no minification step.
+| Path | Contents |
+|---|---|
+| `extension/` | The extension, shared by Chrome and WhatsApp Desktop |
+| `installer/` | The Windows installer (C#, .NET Framework 4.8) |
+| `install.ps1` | The one-command install |
+| `test/` | Unit tests |
+| `store-assets/` | Chrome Web Store images and their source |
 
-`store-assets/render.js` uses a local headless Chrome or Edge. Set `CHROME_PATH` if yours isn't in a standard location.
+`VoiceSenderSetup.exe` also accepts `--silent` and `--uninstall`.
 
-The logo sources live in `store-assets/src/icons/`. `icon.svg` is used for 48 and 128 px. `icon-16.svg` and `icon-32.svg` are pixel-aligned variants that keep the bars sharp in the toolbar.
-
-### Project structure
-
-```
-whatsapp-voice-sender/
-├── extension/                 # Extension source (load this folder unpacked)
-│   ├── manifest.json          # MV3 manifest
-│   ├── popup.html             # Extension popup UI
-│   ├── js/
-│   │   ├── wvs-core.js        # Pure shared helpers (DSP, renderClip, scoring), unit-tested
-│   │   ├── dom-helpers.js     # WhatsApp DOM selectors + utility functions
-│   │   ├── trim-dialog.js     # Trim dialog (waveform, drag, preview)
-│   │   ├── library.js         # Sound library, favorites, uploads, toasts
-│   │   ├── whatsnew.js        # "What's new" dialog fed by changelog.json
-│   │   ├── content.js         # Content script orchestration (send flow, button injection)
-│   │   ├── injector.js        # Page script (getUserMedia/MediaRecorder interception)
-│   │   ├── background.js      # Service worker: catalog search, downloads, shortcut
-│   │   └── popup.js           # Popup settings
-│   ├── css/content.css        # Inline button, library and dialog styles
-│   ├── svg/                   # Icons for the inline button
-│   ├── _locales/              # i18n messages (en, es)
-│   └── icons/                 # Extension icons (16/32/48/128 px)
-├── store-assets/
-│   ├── src/assets.html        # Store images source (screenshots, marquee, promo tile)
-│   ├── src/icons/             # Logo SVG sources
-│   ├── png/                   # Rendered store images
-│   └── render.js              # Headless Chrome renderer
-├── test/                      # Unit tests
-├── build.js                   # Version bump + zip to outputs/
-└── package.json
-```
-
-`injector.js` and `wvs-core.js` run in the page's main world. The other content scripts run in the extension's isolated world and share a `window.wvs` namespace.
+**To publish a version**, bump it with `npm run build`, add it to `extension/js/changelog.json`, commit, and push a matching tag such as `v1.5.0`. GitHub Actions then creates the release with the Chrome zip and the desktop installer.
 
 ## Privacy
 
-- Audio is processed **locally in your browser**. There is no backend, no account and no analytics.
-- Your uploaded sounds, favorites and recents are stored only on your device, in extension storage.
-- The trending library loads public clips from [Myinstants](https://www.myinstants.com). That is the only third-party host the extension talks to besides WhatsApp Web.
-- The microphone stream is replaced by the selected audio. Your real microphone is never recorded.
+- Audio is processed **on your device**. There is no backend, account or analytics.
+- Uploaded sounds, favorites and recents stay in the extension's storage on your device. Settings use Chrome's synced storage, so Chrome may sync them between your own devices.
+- Trending clips and searches are loaded from [Myinstants](https://www.myinstants.com).
+- On WhatsApp Desktop only, the extension asks GitHub at most once a day whether there is a new version.
+- Your real microphone is not used when you send a clip.
 
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| The button doesn't appear | Reload WhatsApp Web. If it is still missing, use `Alt+Shift+V` or the extension popup. |
+| The button doesn't appear | Open a chat and clear the message box. If it is still missing, press `Alt+Shift+V`, or reload WhatsApp. |
 | "Microphone button not found" | Open a chat first and clear any text in the message box. |
-| Sent note crackles or clips | Lower the volume below 100%, or update to the latest version. |
+| The note crackles or distorts | Lower the volume below 100%, or update to the latest version. |
+| The installer asks you to open WhatsApp once | Open WhatsApp, wait for it to load, and run the installer again. |
+| It disappeared from WhatsApp Desktop | Reinstalling or resetting WhatsApp clears its extensions. Run the installer again. |
 
 ## Contributing
 
 Issues and pull requests are welcome. Before opening a PR:
 
-1. Run `npm test` and make sure it passes.
-2. Load the unpacked extension and try a full send on WhatsApp Web.
-3. Add any new user-facing strings to both `_locales/en` and `_locales/es`.
+1. Run `npm test`, and `npm run test:setup` if you changed the installer.
+2. Load the extension and send a voice note to yourself.
+3. Add new user-facing text to both `_locales/en` and `_locales/es`.
 
 ## Disclaimer
 
-This is an unofficial project. It is **not affiliated with, endorsed by, or sponsored by WhatsApp, Meta, or Myinstants**. WhatsApp is a trademark of WhatsApp LLC. Use it in accordance with WhatsApp's Terms of Service.
+This is an unofficial project. It is **not affiliated with, endorsed by, or sponsored by WhatsApp, Meta or Myinstants**. WhatsApp is a trademark of WhatsApp LLC. WhatsApp's terms don't allow unofficial apps, so use it at your own risk.
 
 ## License
 

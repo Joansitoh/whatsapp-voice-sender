@@ -54,6 +54,35 @@ const downloadSound = async (url) => {
   return { audioData: btoa(b64), mimeType: ALLOWED.has(type) ? type : 'audio/mpeg' };
 };
 
+// Chrome updates the extension through the store. WhatsApp Desktop can't, so there we
+// ask GitHub once a day. Only the desktop installer writes desktop.json.
+const RELEASES_API = 'https://api.github.com/repos/Joansitoh/whatsapp-voice-sender/releases/latest';
+const UPDATE_EVERY_MS = 24 * 60 * 60 * 1000;
+
+const isDesktop = async () => {
+  try {
+    return (await fetch(chrome.runtime.getURL('desktop.json'))).ok;
+  } catch {
+    return false;
+  }
+};
+
+const findUpdate = async () => {
+  if (!await isDesktop()) return {};
+  let { updateCheck } = await chrome.storage.local.get('updateCheck');
+  if (!updateCheck || Date.now() - updateCheck.at > UPDATE_EVERY_MS) {
+    let latest = updateCheck?.latest || '';
+    try {
+      const res = await fetch(RELEASES_API, { credentials: 'omit' });
+      if (res.ok) latest = String((await res.json()).tag_name || '').replace(/^v/i, '');
+    } catch {}
+    updateCheck = { at: Date.now(), latest };
+    await chrome.storage.local.set({ updateCheck });
+  }
+  const { version } = chrome.runtime.getManifest();
+  return core.compareVersions(updateCheck.latest, version) > 0 ? { version: updateCheck.latest } : {};
+};
+
 // Works even if WhatsApp changes its DOM and our inline button can't be placed.
 const openLibraryInWhatsApp = async () => {
   const [tab] = await chrome.tabs.query({ url: `${WA_URL}*` });
@@ -74,6 +103,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   const run = async () => {
     if (msg?.type === 'wvs_catalog') return { items: await searchCatalog(msg.query) };
     if (msg?.type === 'wvs_download') return downloadSound(msg.url);
+    if (msg?.type === 'wvs_update') return findUpdate();
     if (msg?.type === 'wvs_open_library') {
       await openLibraryInWhatsApp();
       return { ok: true };
